@@ -918,16 +918,51 @@ function metElsewhere(kidId, state) {
   return new Set([...baselineMet(kidId), ...(state.credited || [])]);
 }
 
-function lessonFrontiers(kidId, state, plan) {
+// When a child finishes every step in one of these chains before the next month's steps exist,
+// the subject stays on the board as another look at a step already learned, instead of
+// disappearing (Gabi ran out of math on 2026-11-30, with December math still a gap).
+const REVIEW_WHEN_DONE = { gabi: new Set(["reading", "math"]) };
+
+function dayNumber(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+}
+
+// One learned step from a finished chain, a different one each school day.
+function doneChainReview(kidId, chain, state, date) {
+  const met = metElsewhere(kidId, state);
+  const pool = chain.steps.filter((def) => !def.placed && (learned(state.steps?.[def.id], def) || goalMet(def, met)));
+  if (!pool.length || !date) return null;
+  return { ...pool[dayNumber(date) % pool.length], review: true };
+}
+
+function withDoneChainReviews(kidId, found, state, date) {
+  const chains = REVIEW_WHEN_DONE[kidId];
+  if (!chains) return found;
+  const out = [...found];
+  for (const chain of CHAINS[kidId] || []) {
+    if (!chains.has(chain.id) || out.some((item) => chain.steps.some((def) => def.id === item.id))) continue;
+    const review = doneChainReview(kidId, chain, state, date);
+    if (review) out.push(review);
+  }
+  // Keep the chains' order (reading, then math) so the board's parts stay in place.
+  const order = (item) => (CHAINS[kidId] || []).findIndex((chain) => chain.steps.some((def) => def.id === item.id));
+  return out.sort((a, b) => order(a) - order(b));
+}
+
+function lessonFrontiers(kidId, state, plan, date) {
   if (Array.isArray(state.boardLessons)) {
-    return state.boardLessons.map((entry) => {
+    const pinned = state.boardLessons.map((entry) => {
       const found = stepById(kidId, entry.id);
       if (!found) return null;
       return { ...found, review: Boolean(entry.review), missed: entry.missed || [] };
     }).filter(Boolean);
+    // A board pinned before this fallback existed still gets it; the pick is fixed for the day.
+    return withDoneChainReviews(kidId, pinned, state, date);
   }
   const met = metElsewhere(kidId, state);
-  return (CHAINS[kidId] || []).map((chain) => frontier(chain, state, plan, met)).filter(Boolean);
+  const found = (CHAINS[kidId] || []).map((chain) => frontier(chain, state, plan, met)).filter(Boolean);
+  return withDoneChainReviews(kidId, found, state, date);
 }
 
 function settleShown(state, date) {
@@ -975,7 +1010,7 @@ function pinCheck(state, kidId, date) {
 function pinBoard(state, kidId, date, plan) {
   if (state.days?.[date]?.board) return false;
   const shorter = Boolean(plan.kids?.[kidId]?.shorter);
-  const lessons = lessonFrontiers(kidId, { ...state, shorter }, plan).map((item) => ({
+  const lessons = lessonFrontiers(kidId, { ...state, shorter }, plan, date).map((item) => ({
     id: item.id,
     review: Boolean(item.review),
     missed: missedItems(state, item.id)
@@ -1096,7 +1131,7 @@ function connorCards({ date, state, plan, write }) {
 }
 
 function pairCards({ kidId, date, state, plan, rhythm, game, write }) {
-  const found = lessonFrontiers(kidId, state, plan);
+  const found = lessonFrontiers(kidId, state, plan, date);
   if (rhythm === "weekend") return [gameCard(date, game), moveCard(kidId, date)];
   if (kidId === "connor") return connorCards({ date, state, plan, write });
   const cards = found.slice(0, 2).map((item) => skillCard(kidId, item, date, state));

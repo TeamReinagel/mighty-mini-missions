@@ -120,3 +120,32 @@ test("Stephanie hears about each gap once, and again when the child reaches it",
   assert.equal(reached.sent, true);
   assert.match(sent.at(-1).body.text, /Gabi\*, Kindergarten Math \(working on now\).*K-Dec-Math-1/s);
 });
+
+test("when Gabi finishes every math step, math stays on her board as another look", async () => {
+  const math = CHAINS.gabi.find((chain) => chain.id === "math").steps;
+  const state = { steps: Object.fromEntries(math.map((def) => [def.id, MASTERED])) };
+  const mathIds = new Set(math.map((def) => def.id));
+  const picks = ["2026-12-01", "2026-12-02", "2026-12-03"].map((date) => {
+    const day = buildDay({ kidId: "gabi", date, state });
+    const card = day.cards.find((entry) => entry.part === "math");
+    assert.ok(card, `${date}: no math card`);
+    assert.ok(mathIds.has(card.stepId), card.stepId);
+    assert.equal(card.review, true);
+    assert.ok(day.dose.parts.some((part) => part.id === "math"));
+    return card.stepId;
+  });
+  assert.notEqual(picks[0], picks[1]);
+
+  // A board already pinned without math still gets it, and it stays put for the day.
+  const store = memoryStore();
+  await store.setJSON("classroom/kid/gabi", {
+    ...state,
+    days: { "2026-12-01": { done: [], skipped: [], quit: [], board: { shorter: false, lessons: [{ id: "gabi-sight-1", review: false, missed: [] }], check: null } } }
+  });
+  const now = new Date("2026-12-01T15:00:00Z");
+  const first = await handleClassroom({ store, env: {}, body: { action: "today", kid: "gabi" }, now });
+  const again = await handleClassroom({ store, env: {}, body: { action: "today", kid: "gabi" }, now });
+  const mathStep = (res) => res.body.cards.find((card) => card.part === "math")?.stepId;
+  assert.ok(mathIds.has(mathStep(first)));
+  assert.equal(mathStep(again), mathStep(first));
+});
