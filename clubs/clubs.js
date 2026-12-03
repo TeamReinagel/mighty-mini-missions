@@ -2,15 +2,12 @@
 // (science) or People & Places (social). A tap says the club's name and selects it; the big
 // button keeps it. Each kept pick is logged as game "clubs" (Joyce's Choose clubs card waits
 // for three), and the picks stay on this device so the page reopens showing them.
-(() => {
-  "use strict";
-  const { SHELVES } = window.CLUBS;
+import { SHELVES, SLOTS as SLOT_DEFS } from "./clubs-data.mjs";
+
+{
   const byId = Object.fromEntries(SHELVES.map((shelf) => [shelf.id, shelf]));
-  const SLOTS = [
-    { id: "music", shelves: ["music"], icon: "🎵" },
-    { id: "art", shelves: ["art"], icon: "🎨" },
-    { id: "more", shelves: ["discover", "people"], icon: "⭐" }
-  ];
+  const ICONS = { music: "🎵", art: "🎨", more: "⭐" };
+  const SLOTS = SLOT_DEFS.map((slot) => ({ ...slot, icon: ICONS[slot.id] }));
   const kid = (window.MightyProgress?.currentKid?.() || {}).id || new URLSearchParams(location.search).get("kid") || "guest";
   const KEY = `mightyMini.clubs.${kid}`;
   const stage = document.getElementById("stage");
@@ -18,6 +15,7 @@
   let picks = load();
   let lastLine = "";
   let current = null; // { slot, shelf }
+  let touched = false; // the child has tapped something since the page opened
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -90,7 +88,7 @@
       const pics = el("div", "pics");
       for (const club of shelf.clubs.slice(0, 4)) pics.append(picture(club.id));
       card.append(pics, el("strong", "", shelf.title));
-      card.addEventListener("click", () => { say(shelf.say); openShelf(slotId, shelfId); });
+      card.addEventListener("click", () => { touched = true; say(shelf.say); openShelf(slotId, shelfId); });
       row.append(card);
     }
     stage.append(row);
@@ -120,6 +118,7 @@
       card.style.setProperty("--c", shelf.color);
       card.append(picture(club.id, club.title), el("strong", "", club.title));
       card.addEventListener("click", () => {
+        touched = true;
         grid.querySelectorAll(".picked").forEach((node) => node.classList.remove("picked"));
         card.classList.add("picked");
         chosen = club;
@@ -145,7 +144,20 @@
       extra: { slot: slotId, shelf: shelfId }
     });
     window.MightyProgress?.flush?.();
+    server("club-pick", { slot: slotId, shelf: shelfId, club: club.id }).catch(() => {});
     next();
+  }
+
+  // Joyce keeps each child's picks so the Club Hour board (and any tablet) knows them.
+  async function server(action, extra = {}) {
+    if (kid === "guest") return null;
+    const res = await fetch("/api/classroom", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, kid, ...extra })
+    });
+    if (!res.ok) throw new Error("Joyce couldn't save that.");
+    return res.json();
   }
 
   function next() {
@@ -190,7 +202,19 @@
     say(`Your clubs are ${list}. Show a grown-up!`);
   }
 
-  renderSlots();
-  if (SLOTS.every((slot) => picks[slot.id])) finish();
-  else next();
-})();
+  function start() {
+    renderSlots();
+    if (SLOTS.every((slot) => picks[slot.id])) finish();
+    else next();
+  }
+
+  start();
+  server("club-picks").then((data) => {
+    const saved = data?.picks || {};
+    const changed = SLOTS.some((slot) => saved[slot.id] && saved[slot.id].club !== picks[slot.id]?.club);
+    if (!changed || touched) return; // never yank a child out of a choice they are making
+    for (const slot of SLOTS) if (saved[slot.id]) picks[slot.id] = { shelf: saved[slot.id].shelf, club: saved[slot.id].club };
+    save();
+    start();
+  }).catch(() => {});
+}

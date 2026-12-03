@@ -18,6 +18,7 @@ import {
 import { post } from "./slack.mjs";
 import { ROUND_LENGTH } from "../../play/round-length.mjs";
 import { baselineMet } from "./baselines.mjs";
+import { buildClubDay, clubHourNow, clubPicks, countClubSession, isClubCard, picksFromLog, pinClubSessions, setClubPick } from "./club-hour.mjs";
 
 export const CLASS_KIDS = {
   max: { name: "Max", age: 5, color: "#4fa3ff", picture: "../avatars/max.jpg" },
@@ -1472,6 +1473,40 @@ function spotFinished(state, plan, kidId, stepId, date) {
   if (spots.length !== before) state.essential = { spots };
 }
 
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// A Club Hour card: done counts one session of that club; Choose clubs is done only by picking.
+async function clubCardAction({ store, env, fetchImpl, kidId, kid, date, state, body, now }) {
+  const cardId = String(body.cardId || "").slice(0, 120);
+  const status = ["done", "skipped", "quit"].includes(body.status) ? body.status : "";
+  if (!status) return { status: 400, body: { error: "Joyce couldn't save that card." } };
+  const weekday = WEEKDAY_NAMES[weekdayIndex(date)];
+  const target = buildClubDay({ kidId, kid, date, weekday, state }).cards.find((card) => card.id === cardId);
+  if (!target) return { status: 400, body: { error: "That mission isn't on today's board." } };
+  const skipNote = String(body.note || "").trim().slice(0, 280);
+  if (status === "skipped" && skipNote.length < 3) return { status: 400, body: { error: "Add a short note about why you're skipping." } };
+  if (target.part === "choose" && status === "done") {
+    return { status: 200, body: { ok: false, notYet: true, say: "Pick all three clubs first: music, art, and one more." } };
+  }
+  const day = { done: [], skipped: [], quit: [], eased: [], ...(state.days?.[date] || {}) };
+  for (const key of ["done", "skipped", "quit", "eased"]) day[key] = (day[key] || []).filter((id) => id !== cardId);
+  day[status === "quit" ? "skipped" : status].push(cardId);
+  if (status === "skipped") day.skipNotes = { ...(day.skipNotes || {}), [cardId]: { note: skipNote, at: now.toISOString(), title: target.title } };
+  state.days = { ...(state.days || {}), [date]: day };
+  if (status === "done") countClubSession(state, cardId, date);
+  const after = buildClubDay({ kidId, kid, date, weekday, state });
+  const complete = Boolean(after.dose.complete);
+  let said = status === "done" ? "Saved." : "Okay. A grown-up skipped that one for today.";
+  if (complete && !day.clubsCheered) {
+    day.clubsCheered = true;
+    state.days[date] = day;
+    await cheer(store, env, fetchImpl, state, date, { kind: "win", text: `${kid.name} finished Club Hour.` });
+    said = after.doneLine;
+  }
+  await saveState(store, kidId, state);
+  return { status: 200, body: { ok: true, say: said, complete } };
+}
+
 export async function handleClassroom({ store, env = process.env, fetchImpl = fetch, body = {}, now = new Date() }) {
   const action = String(body.action || "today");
   const kidId = String(body.kid || "");
@@ -1483,6 +1518,28 @@ export async function handleClassroom({ store, env = process.env, fetchImpl = fe
   if (action === "live") return liveSession({ store, env, fetchImpl, kidId, kid, date, sdp: body.sdp, now });
 
   const state = await loadState(store, kidId);
+
+  // Club Hour: the catalogue saves and reads picks, and after 3pm (or with ?hour=clubs) the board
+  // is the child's three clubs instead of Learning Land.
+  if (action === "club-picks") return { status: 200, body: { picks: clubPicks(state) } };
+  if (action === "club-pick") {
+    if (!setClubPick(state, body, now)) return { status: 400, body: { error: "That club isn't in the catalogue." } };
+    await saveState(store, kidId, state);
+    return { status: 200, body: { ok: true, picks: clubPicks(state) } };
+  }
+  if (action === "card" && isClubCard(body.cardId)) return clubCardAction({ store, env, fetchImpl, kidId, kid, date, state, body, now });
+  if (action === "today" && clubHourNow({ env, now, kidId, hour: body.hour })) {
+    let changed = false;
+    if (!state.clubsFromLog && Object.keys(state.clubs || {}).length < 3) {
+      const days = Array.from({ length: 7 }, (_, back) => shiftDay(date, -back)).filter((day) => day >= "2026-12-03");
+      state.clubs = { ...(await picksFromLog(store, kidId, days)), ...(state.clubs || {}) };
+      if (Object.keys(state.clubs).length === 3) state.clubsFromLog = true;
+      changed = true;
+    }
+    if (pinClubSessions(state, date)) changed = true;
+    if (changed) await saveState(store, kidId, state);
+    return { status: 200, body: buildClubDay({ kidId, kid, date, weekday: WEEKDAY_NAMES[weekdayIndex(date)], state }) };
+  }
 
   // The practice games ask which sounds and words a recent episode introduced. This reads only;
   // it never pins today's board.

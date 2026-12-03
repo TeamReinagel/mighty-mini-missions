@@ -1006,3 +1006,6 @@ test("Choose clubs is a mission for Max, Gabi, and Connor on club-picking day on
   assert.equal(buildDay({ kidId: "ethan", date: CLUB_DAY }).cards.some((entry) => entry.part === "clubs"), false);
   assert.equal(evidenceFor("max", "clubs").need, 3);
 });
+
+// Club Hour tests run with this file, so the test:joyce list in package.json stays as it is.
+import "./club-hour.test.mjs";

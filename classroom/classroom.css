@@ -773,3 +773,10 @@ a.card {
     animation: none;
   }
 }
+
+/* Club Hour cards */
+.club-picture { display: block; width: min(260px, 60vw); aspect-ratio: 1; object-fit: cover; border-radius: 24px; margin: 4px auto 10px; }
+.club-clock { font-size: 40px; font-weight: 800; text-align: center; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.club-clock.up { color: var(--kid, #7c6cf0); }
+.club-need { font-size: 15px; opacity: .75; text-align: center; margin: 4px 0 12px; }
+.btn-icon img[src*="/clubs/img/"] { object-fit: cover; border-radius: 10px; }

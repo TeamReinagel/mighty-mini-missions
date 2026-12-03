@@ -7,6 +7,8 @@ const KIDS = [
 
 const app = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
+// ?hour=clubs opens Club Hour before 3pm; ?hour=learning keeps the morning board after 3pm.
+const HOUR = ["clubs", "learning"].includes(params.get("hour")) ? params.get("hour") : "";
 let kid = params.get("kid") || storedKid();
 let day = null;
 const warmedStories = new Set();
@@ -82,7 +84,7 @@ async function api(action, extra = {}) {
   const res = await fetch("/api/classroom", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, kid, ...extra })
+    body: JSON.stringify({ action, kid, ...(HOUR ? { hour: HOUR } : {}), ...extra })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Joyce couldn't do that.");
@@ -245,8 +247,11 @@ async function load() {
   }
 }
 
-const KIND_LABEL = { lesson: "Joyce teaches", check: "Show me", game: "Game", app: "App", move: "Move", celebrate: "Celebrate", write: "Write" };
-const KIND_ICON = { lesson: "lesson", check: "check", game: "game", app: "app", move: "move", celebrate: "celebrate", write: "write" };
+const KIND_LABEL = { club: "Club", lesson: "Joyce teaches", check: "Show me", game: "Game", app: "App", move: "Move", celebrate: "Celebrate", write: "Write" };
+const KIND_ICON = { club: "play", lesson: "lesson", check: "check", game: "game", app: "app", move: "move", celebrate: "celebrate", write: "write" };
+
+const cardIcon = (item) => item.picture || KIND_ICON[item.kind] || "lesson";
+const doneLine = () => day.doneLine || `All missions done, ${day.name}!`;
 
 function calmMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -256,7 +261,8 @@ function iconMark(icon) {
   const mark = el("span", "btn-icon");
   mark.setAttribute("aria-hidden", "true");
   const picture = el("img");
-  picture.src = `../shared/ui-icons/${icon}.jpg`;
+  // A club card brings its own picture (a path); everything else is a named board icon.
+  picture.src = icon.includes("/") ? icon : `../shared/ui-icons/${icon}.jpg`;
   picture.alt = "";
   picture.draggable = false;
   mark.append(picture);
@@ -326,7 +332,7 @@ function missionStatus(item) {
 function missionRow(item, tone, interactive = true) {
   const row = el(interactive ? "button" : "div", `card mission-row ${tone}`);
   if (interactive) row.type = "button";
-  row.append(iconMark(item.done ? "done" : KIND_ICON[item.kind] || "lesson"));
+  row.append(iconMark(item.done ? "done" : cardIcon(item)));
   const copy = el("span", "mission-copy");
   copy.append(el("strong", "", item.done ? `${item.title} ✓` : item.title));
   copy.append(el("span", "", missionStatus(item)));
@@ -363,7 +369,7 @@ function renderPath(track) {
     const state = item.done ? "done" : next?.id === item.id ? "now" : "later";
     path.append(stampButton({
       state,
-      mark: item.done ? "done" : KIND_ICON[item.kind] || "lesson",
+      mark: item.done ? "done" : cardIcon(item),
       label: item.title,
       missionId: item.id
     }));
@@ -384,7 +390,7 @@ function heroMission(item, index, total) {
   const hero = el("section", "hero");
   hero.append(el("p", "mission-kicker", `Mission ${index} of ${total}`));
   const title = el("h2", "hero-title");
-  title.append(iconMark(KIND_ICON[item.kind] || "lesson"), el("span", "", item.title));
+  title.append(iconMark(cardIcon(item)), el("span", "", item.title));
   hero.append(title);
   hero.append(el("p", "hero-kind", KIND_LABEL[item.kind] || "Mission"));
   hero.append(el("p", "tap-cue", "Tap the big play button"));
@@ -402,7 +408,7 @@ function heroBonus(track, index) {
   for (const item of track.bonus) {
     const button = el("button", "with-icon hero-choice");
     button.type = "button";
-    button.append(iconMark(KIND_ICON[item.kind] || "lesson"));
+    button.append(iconMark(cardIcon(item)));
     const copy = el("span", "mission-copy");
     copy.append(el("strong", "", item.title), el("span", "", KIND_LABEL[item.kind] || "Mission"));
     button.append(copy);
@@ -485,8 +491,14 @@ function renderBoard(options = {}) {
 }
 
 function renderDone(options = {}) {
-  const line = `All missions done, ${day.name}!`;
+  const line = doneLine();
   const root = boardHeader(day.name, line);
+  if (day.session === "clubs") {
+    app.replaceChildren(root, renderPath(missionTrack()), talkControls(line));
+    if (!options.skipSpeech && !doneSaid) { doneSaid = true; say(line); }
+    if (options.celebrateDay) celebrateDay();
+    return;
+  }
   const note = el("p", "joyce-line", "Play a game while the others finish, or go play.");
   const play = el("h2", "group-title", "Play a game");
   const games = el("div", "board");
@@ -896,6 +908,7 @@ function renderSimple() {
   const line = soon ? `${soon} ${card.say}` : card.say;
   panel.append(el("p", "prompt", line));
   const spoken = say(line);
+  if (card.kind === "club") clubExtras(panel);
   if (card.kind === "app" || card.kind === "game") {
     const link = labeledLink("go", card.kind === "app" ? "open" : "play", card.kind === "app" ? "Open it" : "Play");
     link.href = card.href;
@@ -950,6 +963,44 @@ function renderSimple() {
   row.append(done, back);
   addGrownUp(row);
   panel.append(row);
+}
+
+// A club card shows the club's picture, a countdown for the dose, and what a grown-up needs.
+// The clock keeps its start across Back and reload, so leaving the card doesn't reset it.
+let clubTimer = null;
+function clubExtras(panel) {
+  clearInterval(clubTimer);
+  if (card.picture) {
+    const picture = el("img", "club-picture");
+    picture.src = card.picture;
+    picture.alt = "";
+    panel.append(picture);
+  }
+  if (card.minutes) {
+    const key = `mightyMini.clubStart.${kid}.${card.id}`;
+    let started = Number(sessionStorage.getItem(key)) || 0;
+    if (!started) { started = Date.now(); sessionStorage.setItem(key, String(started)); }
+    const clock = el("p", "club-clock");
+    const total = card.minutes * 60 * 1000;
+    let rang = Date.now() - started >= total;
+    const tick = () => {
+      if (!clock.isConnected) { clearInterval(clubTimer); return; }
+      const left = Math.max(0, total - (Date.now() - started));
+      const m = Math.floor(left / 60000);
+      const sec = Math.floor((left % 60000) / 1000);
+      clock.textContent = left ? `⏱ ${m}:${String(sec).padStart(2, "0")}` : "⏱ Time's up!";
+      clock.classList.toggle("up", !left);
+      if (!left && !rang) {
+        rang = true;
+        chime("mission");
+        say("Time's up! Finish what you're doing, then tap I'm done.");
+      }
+    };
+    tick();
+    clubTimer = setInterval(tick, 1000);
+    panel.append(clock);
+  }
+  if (card.need) panel.append(el("p", "club-need", `Grown-up: ${card.need}`));
 }
 
 function askLesson(panel) {
@@ -1525,7 +1576,7 @@ async function finish(status, retried = false, note = "") {
       if (!day.dose?.complete) say(nextLine());
     } else if (day.dose?.complete) {
       renderBoard({ skipSpeech: true, celebrateDay: true, celebrateId: finishedId });
-      say(`All missions done, ${day.name}!`);
+      say(doneLine());
     } else {
       renderBoard({ celebrateId: finishedId });
       say(status === "skipped" ? data.say : missionCheer(data.say));
@@ -1682,7 +1733,7 @@ function celebrateMission(id) {
 }
 
 function celebrateDay() {
-  const banner = el("div", "day-banner", `All missions done, ${day.name}!`);
+  const banner = el("div", "day-banner", doneLine());
   document.body.append(banner);
   setTimeout(() => banner.remove(), calmMotion() ? 1600 : 2200);
   if (calmMotion()) return;

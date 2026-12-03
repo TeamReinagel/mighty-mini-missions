@@ -14,9 +14,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-import { createRequire } from "node:module";
-// clubs-data.js is a plain browser script; read it with require so it fills module.exports.
-const { SHELVES } = createRequire(import.meta.url)("../clubs-data.js");
+import { SHELVES } from "../clubs-data.mjs";
 const out = path.resolve(here, "../img");
 const images = path.join(os.homedir(), ".codex", "generated_images");
 const BIN = process.env.CODEX_BIN || "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
