@@ -265,6 +265,8 @@ const EVIDENCE = {
   "lost-helpers": { game: "lost-helpers", need: ROUND_LENGTH["lost-helpers"] },
   "train-set": { game: "train-set", need: ROUND_LENGTH["train-set"] },
   "ghost-word-run": { game: "ghost-word-run", need: ROUND_LENGTH["ghost-word-run"] },
+  // The Club Catalogue logs one event per club kept: music, art, and one more.
+  clubs: { game: "clubs", need: 3 },
   // A Lark and Nib episode needs its real completion event.
   ...Object.fromEntries(Object.values(SERIES).flat().map((entry) => [entry.gameId, { game: entry.gameId, need: 1, item: entry.completionItem }])),
   "nest-numbers": { game: "nest-numbers", need: ROUND_LENGTH["nest-numbers"] },
@@ -299,10 +301,10 @@ const PART_TITLES = {
   connor: { ela: "Reading", math: "Counting", ready: "Practice", write: "Writing" },
   ethan: { learn: "Learn" }
 };
-const PART_ORDER = ["ela", "math", "write", "learn", "ready", "bonus"];
+const PART_ORDER = ["ela", "math", "write", "learn", "ready", "clubs", "bonus"];
 const LARK_EPISODES = EPISODE_IDS;
 // Counting or math is mission 1. The story is mission 2, so its pictures can arrive during mission 1.
-const LARK_PART_ORDER = ["math", "ela", "write", "learn", "ready", "bonus"];
+const LARK_PART_ORDER = ["math", "ela", "write", "learn", "ready", "clubs", "bonus"];
 const WRITERS = new Set(["max", "connor"]);
 // Max writes letters by formation family; Connor works through pre-writing strokes to his name.
 const writePlanFor = (kidId, state) => (kidId === "connor" ? prewriteToday(state.prewrite) : writeToday(state.writing));
@@ -895,7 +897,7 @@ function markDone(cards, state, date) {
 
 // A part is done when each of its cards is done. The bonus is done when any one of its choices is.
 export function doseOf(kidId, cards) {
-  const titles = { ...(PART_TITLES[kidId] || {}), bonus: "Bonus" };
+  const titles = { ...(PART_TITLES[kidId] || {}), clubs: "Choose clubs", bonus: "Bonus" };
   const order = cards.some((card) => LARK_EPISODES.has(card.gameId)) ? LARK_PART_ORDER : PART_ORDER;
   const parts = order
     .filter((id) => cards.some((card) => card.part === id))
@@ -1025,6 +1027,26 @@ function pinBoard(state, kidId, date, plan) {
   return true;
 }
 
+// Club Hour (Stephanie, 2026-12-03): 3:15–4:15, music plus an art club and a Discover or People &
+// Places club. On these days Max, Gabi, and Connor each get a mission to pick their clubs in the
+// Club Catalogue. It is done once the catalogue has logged three kept picks.
+const CLUB_PICK_DAYS = new Set(["2026-12-03"]);
+const CLUB_PICKERS = new Set(["max", "gabi", "connor"]);
+
+function clubsCard(kidId, date, rhythm) {
+  if (rhythm === "weekend" || !CLUB_PICKERS.has(kidId) || !CLUB_PICK_DAYS.has(date)) return null;
+  return {
+    id: `${date}:game:clubs`,
+    gameId: "clubs",
+    kind: "game",
+    part: "clubs",
+    title: "Choose clubs",
+    href: "../clubs/",
+    say: "Club Hour is coming! Pick your clubs: one music club, one art club, and one more. Then come back and tap I'm done.",
+    goal: "Pick three clubs, then come back"
+  };
+}
+
 function placeLark(cards, assignment, date) {
   const at = cards.findIndex((card) => card.part === "ela");
   const next = cards.filter((card) => card.part !== "ela");
@@ -1058,6 +1080,8 @@ export function buildDay({ kidId, date, state = emptyState(), plan = emptyPlan()
     if (def && pinned.items?.length) cards = insertCheck(cards, checkCard(kidId, def, date, pinned.items));
   }
   if (lark) cards = placeLark(cards, lark, date);
+  const clubs = clubsCard(kidId, date, rhythm);
+  if (clubs) cards = [...cards, clubs];
   cards = cards.map((card) => withKid(card, kidId));
   cards = markDone(cards, working, date);
   const dose = rhythm === "weekend" ? null : doseOf(kidId, cards);

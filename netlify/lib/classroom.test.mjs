@@ -991,3 +991,18 @@ test("a new regrouping game card asks for blocks before play", () => {
   assert.equal(card.kind, "game");
   assert.match(card.say, /^Before you start, get your blocks\..*Play one round of Moon Crates/);
 });
+
+test("Choose clubs is a mission for Max, Gabi, and Connor on club-picking day only", () => {
+  const CLUB_DAY = "2026-12-03";
+  for (const kidId of ["max", "gabi", "connor"]) {
+    const day = buildDay({ kidId, date: CLUB_DAY });
+    const card = day.cards.find((entry) => entry.part === "clubs");
+    assert.ok(card, `${kidId} has a Choose clubs card`);
+    assert.equal(card.title, "Choose clubs");
+    assert.match(card.href, /^\.\.\/clubs\/\?kid=/);
+    assert.ok(day.dose.parts.some((part) => part.id === "clubs" && part.title === "Choose clubs" && !part.done));
+    assert.equal(buildDay({ kidId, date: "2026-12-04" }).cards.some((entry) => entry.part === "clubs"), false);
+  }
+  assert.equal(buildDay({ kidId: "ethan", date: CLUB_DAY }).cards.some((entry) => entry.part === "clubs"), false);
+  assert.equal(evidenceFor("max", "clubs").need, 3);
+});

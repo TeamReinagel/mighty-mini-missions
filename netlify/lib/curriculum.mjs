@@ -95,6 +95,7 @@ export function curriculumText() {
 }
 
 export const GAME_NAMES = {
+  clubs: "Club Catalogue",
   "word-monsters": "Monster Hunt",
   "lost-helpers": "The Lost Helpers",
   "ghost-word-run": "Christmas Word Run",
