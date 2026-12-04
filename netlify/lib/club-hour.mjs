@@ -9,6 +9,16 @@ import { SHELVES, SLOTS, clubById } from "../../clubs/clubs-data.mjs";
 import { SESSIONS } from "../../clubs/club-sessions.mjs";
 
 export const CLUB_KIDS = new Set(["max", "gabi", "connor"]);
+// Music Time is one family class: every child who picked it gets the same card, and finishing it
+// on one tablet finishes it for the classmates too.
+export const MUSIC_CLASS_CLUB = "music-time";
+export const inMusicClass = (state) => state?.clubs?.music?.club === MUSIC_CLASS_CLUB;
+const isMusicClassCard = (cardId) => String(cardId || "").endsWith(`:club:music:${MUSIC_CLASS_CLUB}`);
+export { isMusicClassCard };
+
+function joinNames(names) {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "";
+}
 const MINUTES = { music: 20, art: 15, more: 15 };
 const PART_TITLES = { music: "Music", art: "Art", more: "Discover or People & Places" };
 // The board turns into Club Hour at 3:00, after rest time, so kids can start a little early.
@@ -92,15 +102,42 @@ export function pinClubSessions(state, date) {
     const pick = clubs[slot.id];
     if (!pick || pick.pin?.date === date) continue;
     const list = SESSIONS[pick.club] || [];
-    clubs[slot.id] = { ...pick, pin: { date, index: list.length ? (pick.sessions || 0) % list.length : 0 } };
+    const sessions = pick.sessions || 0;
+    const index = !list.length ? 0 : pick.club === MUSIC_CLASS_CLUB ? Math.min(sessions, list.length - 1) : sessions % list.length;
+    clubs[slot.id] = { ...pick, pin: { date, index } };
     changed = true;
   }
   if (changed) state.clubs = clubs;
   return changed;
 }
 
-function clubCard(kidId, date, slot, pick) {
+// The class's sessions go in order and stay on the last one (the premiere) once it's reached.
+function musicClassCard(date, slot, club, pick, classmates) {
+  const list = SESSIONS[MUSIC_CLASS_CLUB];
+  const index = Math.min(pick.pin?.date === date ? pick.pin.index : pick.sessions || 0, list.length - 1);
+  const session = list[index];
+  const friends = joinNames(classmates);
+  return {
+    id: `${date}:club:${slot.id}:${club.id}`,
+    kind: "club",
+    part: slot.id,
+    slot: slot.id,
+    clubId: club.id,
+    shared: true,
+    classmates,
+    title: `Music Time ${index + 1} of ${list.length}: ${session.title}`,
+    picture: `${CATALOGUE}img/${club.id}.webp`,
+    say: friends
+      ? `It's Music Time class with ${friends}! Go to the music circle. When class is over, tap I'm done.`
+      : session.say,
+    need: session.need,
+    minutes: MINUTES[slot.id]
+  };
+}
+
+function clubCard(kidId, date, slot, pick, classmates = []) {
   const club = clubById(pick.club);
+  if (club.id === MUSIC_CLASS_CLUB && slot.id === "music") return musicClassCard(date, slot, club, pick, classmates);
   const list = SESSIONS[pick.club] || [];
   const session = list[pick.pin?.date === date ? pick.pin.index : (pick.sessions || 0) % (list.length || 1)] || list[0];
   const music = slot.id === "music";
@@ -145,12 +182,12 @@ function markDone(cards, state, date) {
   }));
 }
 
-export function buildClubDay({ kidId, kid, date, weekday, state }) {
+export function buildClubDay({ kidId, kid, date, weekday, state, classmates = [] }) {
   const missing = SLOTS.filter((slot) => !state.clubs?.[slot.id]);
   let cards = missing.length ? [chooseCard(date)] : [];
   for (const slot of SLOTS) {
     const pick = state.clubs?.[slot.id];
-    if (pick && clubById(pick.club)) cards.push(clubCard(kidId, date, slot, pick));
+    if (pick && clubById(pick.club)) cards.push(clubCard(kidId, date, slot, pick, classmates));
   }
   cards = cards.map((card) => (card.kind === "game" ? { ...card, href: `${card.href}?kid=${encodeURIComponent(kidId)}&from=joyce` } : card));
   cards = markDone(cards, state, date);

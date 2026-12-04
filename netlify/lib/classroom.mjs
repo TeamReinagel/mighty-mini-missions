@@ -18,7 +18,7 @@ import {
 import { post } from "./slack.mjs";
 import { ROUND_LENGTH } from "../../play/round-length.mjs";
 import { baselineMet } from "./baselines.mjs";
-import { buildClubDay, clubHourNow, clubPicks, countClubSession, isClubCard, picksFromLog, pinClubSessions, setClubPick } from "./club-hour.mjs";
+import { CLUB_KIDS, buildClubDay, clubHourNow, clubPicks, countClubSession, inMusicClass, isClubCard, isMusicClassCard, picksFromLog, pinClubSessions, setClubPick } from "./club-hour.mjs";
 
 export const CLASS_KIDS = {
   max: { name: "Max", age: 5, color: "#4fa3ff", picture: "../avatars/max.jpg" },
@@ -1467,13 +1467,56 @@ function spotFinished(state, plan, kidId, stepId, date) {
 
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+// Picks made before Joyce kept them are read from the progress log. Returns true when state changed.
+async function fillPicksFromLog(store, kidId, state, date) {
+  if (state.clubsFromLog || Object.keys(state.clubs || {}).length >= 3) return false;
+  const days = Array.from({ length: 7 }, (_, back) => shiftDay(date, -back)).filter((day) => day >= "2026-12-03");
+  state.clubs = { ...(await picksFromLog(store, kidId, days)), ...(state.clubs || {}) };
+  if (Object.keys(state.clubs).length === 3) state.clubsFromLog = true;
+  return true;
+}
+
+// The other children in the Music Time class, with their saved state.
+async function musicClassmates(store, kidId, date) {
+  const out = [];
+  for (const id of CLUB_KIDS) {
+    if (id === kidId) continue;
+    const other = await loadState(store, id);
+    await fillPicksFromLog(store, id, other, date);
+    if (inMusicClass(other)) out.push({ id, kid: CLASS_KIDS[id], state: other });
+  }
+  return out;
+}
+
+async function clubDayFor(store, kidId, kid, date, state) {
+  const classmates = inMusicClass(state) ? (await musicClassmates(store, kidId, date)).map((mate) => mate.kid.name) : [];
+  return buildClubDay({ kidId, kid, date, weekday: WEEKDAY_NAMES[weekdayIndex(date)], state, classmates });
+}
+
+// Mark a Club Hour card done in one child's state. Returns that child's board after.
+async function finishClubCard({ store, env, fetchImpl, kidId, kid, date, state, cardId }) {
+  const day = { done: [], skipped: [], quit: [], eased: [], ...(state.days?.[date] || {}) };
+  for (const key of ["done", "skipped", "quit", "eased"]) day[key] = (day[key] || []).filter((id) => id !== cardId);
+  day.done.push(cardId);
+  state.days = { ...(state.days || {}), [date]: day };
+  countClubSession(state, cardId, date);
+  const after = buildClubDay({ kidId, kid, date, weekday: WEEKDAY_NAMES[weekdayIndex(date)], state });
+  if (after.dose.complete && !day.clubsCheered) {
+    day.clubsCheered = true;
+    state.days[date] = day;
+    await cheer(store, env, fetchImpl, state, date, { kind: "win", text: `${kid.name} finished Club Hour.` });
+  }
+  return after;
+}
+
 // A Club Hour card: done counts one session of that club; Choose clubs is done only by picking.
+// Finishing the Music Time class card finishes it for every classmate too.
 async function clubCardAction({ store, env, fetchImpl, kidId, kid, date, state, body, now }) {
   const cardId = String(body.cardId || "").slice(0, 120);
   const status = ["done", "skipped", "quit"].includes(body.status) ? body.status : "";
   if (!status) return { status: 400, body: { error: "Joyce couldn't save that card." } };
   const weekday = WEEKDAY_NAMES[weekdayIndex(date)];
-  const target = buildClubDay({ kidId, kid, date, weekday, state }).cards.find((card) => card.id === cardId);
+  const target = (await clubDayFor(store, kidId, kid, date, state)).cards.find((card) => card.id === cardId);
   if (!target) return { status: 400, body: { error: "That mission isn't on today's board." } };
   const skipNote = String(body.note || "").trim().slice(0, 280);
   if (status === "skipped" && skipNote.length < 3) return { status: 400, body: { error: "Add a short note about why you're skipping." } };
@@ -1496,6 +1539,14 @@ async function clubCardAction({ store, env, fetchImpl, kidId, kid, date, state, 
     said = after.doneLine;
   }
   await saveState(store, kidId, state);
+  if (status === "done" && isMusicClassCard(cardId)) {
+    for (const mate of await musicClassmates(store, kidId, date)) {
+      if ((mate.state.days?.[date]?.done || []).includes(cardId)) continue;
+      pinClubSessions(mate.state, date);
+      await finishClubCard({ store, env, fetchImpl, kidId: mate.id, kid: mate.kid, date, state: mate.state, cardId });
+      await saveState(store, mate.id, mate.state);
+    }
+  }
   return { status: 200, body: { ok: true, say: said, complete } };
 }
 
@@ -1521,16 +1572,10 @@ export async function handleClassroom({ store, env = process.env, fetchImpl = fe
   }
   if (action === "card" && isClubCard(body.cardId)) return clubCardAction({ store, env, fetchImpl, kidId, kid, date, state, body, now });
   if (action === "today" && clubHourNow({ env, now, kidId, hour: body.hour })) {
-    let changed = false;
-    if (!state.clubsFromLog && Object.keys(state.clubs || {}).length < 3) {
-      const days = Array.from({ length: 7 }, (_, back) => shiftDay(date, -back)).filter((day) => day >= "2026-12-03");
-      state.clubs = { ...(await picksFromLog(store, kidId, days)), ...(state.clubs || {}) };
-      if (Object.keys(state.clubs).length === 3) state.clubsFromLog = true;
-      changed = true;
-    }
+    let changed = await fillPicksFromLog(store, kidId, state, date);
     if (pinClubSessions(state, date)) changed = true;
     if (changed) await saveState(store, kidId, state);
-    return { status: 200, body: buildClubDay({ kidId, kid, date, weekday: WEEKDAY_NAMES[weekdayIndex(date)], state }) };
+    return { status: 200, body: await clubDayFor(store, kidId, kid, date, state) };
   }
 
   // The practice games ask which sounds and words a recent episode introduced. This reads only;

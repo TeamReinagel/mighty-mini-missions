@@ -1,7 +1,8 @@
 // What a child does in each Club Hour session. Joyce reads `say` aloud; `need` is the grown-up's
 // materials line. Sessions go in order and start over after the last one, so a club grows
 // deeper the first time through and becomes familiar practice after that.
-// Music clubs on Simply (or with a teacher) repeat one practice line; Music Time rotates.
+// Music clubs on Simply (or with a teacher) repeat one practice line. Music Time is a 20-session
+// family class (Intro to Music); its sessions go in order and stop at the last one.
 
 const simply = (app) => [{
   title: "Practice",
@@ -16,12 +17,29 @@ export const SESSIONS = {
   singing: simply("Simply Sing"),
   drums: [{ title: "Practice", say: "Get your drumsticks. Practice the beats your teacher showed you. Count out loud: one, two, three, four. Play until the timer is done.", need: "Practice pad or drum, sticks, the teacher's practice list" }],
   violin: [{ title: "Practice", say: "Get your violin. Practice what your teacher showed you. Stand tall and play slowly. Play until the timer is done.", need: "Violin, the teacher's practice list" }],
+  // Music Time: Intro to Music, a 20-session family class (Stephanie, 2026-12-03). The plan is
+  // `Music Time/CURRICULUM.md` in the homeschool folder. `need` lists what to have ready.
   "music-time": [
-    { title: "Shaker songs", say: "Get a shaker. Shake it to the beat while we sing a song you love. Fast, then slow, then fast again.", need: "Shakers or a rice-filled bottle" },
-    { title: "Loud and quiet", say: "Play your xylophone loud like a giant. Now quiet like a mouse. Take turns: giant, mouse, giant, mouse.", need: "Xylophone or pots and a spoon" },
-    { title: "Stop and go", say: "Dance while the music plays. When it stops, freeze like a statue!", need: "A song to play and pause" },
-    { title: "Bell band", say: "Ring your bell for every clap you hear. Then you clap, and someone else rings the bell.", need: "Jingle bells" },
-    { title: "Sing it back", say: "Listen to a short song line, then sing it back. Try three songs.", need: "A grown-up or sibling to sing first" }
+    { title: "Beat", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 1 in the Music Time plan; egg shakers, tambourine, scarves, a pot and spoon, Jingle Bells" },
+    { title: "Tempo, fast and slow", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 2 in the Music Time plan; video: What is Tempo? (Green Bean's Music); egg shakers, a pot and spoon, Flight of the Bumblebee and a lullaby" },
+    { title: "Dynamics, loud and quiet", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 3 in the Music Time plan; video: What are Dynamics? (Green Bean's Music); scarves, In the Hall of the Mountain King; start song time with We Wish You a Merry Christmas" },
+    { title: "Pitch, high and low", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 4 in the Music Time plan; scarves, Carnival of the Animals: Aviary and Elephant" },
+    { title: "Rhythm", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 5 in the Music Time plan; video: What is Rhythm? (Green Bean's Music); egg shakers, a drum-circle video" },
+    { title: "Melody", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 6 in the Music Time plan; video: What is Melody? (Green Bean's Music); Dance of the Sugar Plum Fairy" },
+    { title: "Open the box", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 7 in the Music Time plan; video: What is Timbre? (Green Bean's Music); the new instruments, Peter and the Wolf opening" },
+    { title: "Maracas and egg shakers", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 8 in the Music Time plan; maracas, egg shakers, tambourine, Mexican Hat Dance" },
+    { title: "Jingle bells", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 9 in the Music Time plan; jingle bells, Sleigh Ride" },
+    { title: "Desk bells and xylophone", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 10 in the Music Time plan; desk bells, xylophone and mallets, Do-Re-Mi" },
+    { title: "Song parts", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 11 in the Music Time plan; jingle bells, maracas, tambourine, desk bells C to G, xylophone" },
+    { title: "Max's bells and the ending", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 12 in the Music Time plan; desk bells C to G, xylophone, everyone's instruments" },
+    { title: "Dress rehearsal", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 13 in the Music Time plan; everyone's instruments, paper and markers for a title card, concert clothes" },
+    { title: "Record the video", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 14 in the Music Time plan; everyone's instruments, the title card, a phone propped at kid height" },
+    { title: "Premiere", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 15 in the Music Time plan; the video, popcorn; send it to family" },
+    { title: "Tambourine", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 16 in the Music Time plan; tambourine, Trepak from The Nutcracker" },
+    { title: "Triangle and scraper", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 17 in the Music Time plan; triangle, scraper, whistle, Dance of the Sugar Plum Fairy" },
+    { title: "Xylophone", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 18 in the Music Time plan; xylophone and mallets, Carnival of the Animals: Fossils" },
+    { title: "Play a tune, and harmony", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 19 in the Music Time plan; video: What is Harmony? (Green Bean's Music); desk bells (C, D, E, G), xylophone, Carol of the Bells" },
+    { title: "Closing concert", say: "It's Music Time class! Go to the music circle. When class is over, tap I'm done.", need: "Session 20 in the Music Time plan; everyone's instruments, certificates, the Christmas video" }
   ],
 
   // Art

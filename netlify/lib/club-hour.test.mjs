@@ -73,3 +73,49 @@ test("picks made only in the progress log are picked up for the Club Hour board"
   const day = (await call(store, { action: "today", kid: "connor" })).body;
   assert.deepEqual(day.cards.map((card) => card.clubId), ["music-time", "painting", "farm"]);
 });
+
+test("Music Time is one family class: a shared card, and done on one tablet is done for all", async () => {
+  const store = memoryStore();
+  for (const kid of ["max", "gabi", "connor"]) {
+    await call(store, { action: "club-pick", kid, slot: "music", shelf: "music", club: "music-time" });
+    await call(store, { action: "club-pick", kid, slot: "art", shelf: "art", club: "painting" });
+    await call(store, { action: "club-pick", kid, slot: "more", shelf: "discover", club: "space" });
+  }
+  const gabi = (await call(store, { action: "today", kid: "gabi" })).body;
+  const card = gabi.cards[0];
+  assert.equal(card.title, "Music Time 1 of 20: Beat");
+  assert.equal(card.shared, true);
+  assert.deepEqual(card.classmates, ["Max", "Connor"]);
+  assert.match(card.say, /with Max and Connor/);
+  assert.match(card.need, /^Session 1 in the Music Time plan; /);
+
+  await call(store, { action: "card", kid: "gabi", cardId: card.id, status: "done" });
+  for (const kid of ["max", "connor"]) {
+    const day = (await call(store, { action: "today", kid })).body;
+    assert.equal(day.cards[0].id, card.id, kid);
+    assert.equal(day.cards[0].done, true, kid);
+    assert.equal(day.cards[1].done, false, kid);
+  }
+
+  // The next school day brings session 2 for everyone, because the class finished session 1.
+  const monday = new Date("2026-12-07T15:20:00-06:00");
+  for (const kid of ["max", "gabi", "connor"]) {
+    assert.equal((await call(store, { action: "today", kid }, monday)).body.cards[0].title, "Music Time 2 of 20: Tempo, fast and slow", kid);
+  }
+  // A day the class didn't finish keeps the same session.
+  const tuesday = (await call(store, { action: "today", kid: "max" }, new Date("2026-12-08T15:20:00-06:00"))).body;
+  assert.equal(tuesday.cards[0].title, "Music Time 2 of 20: Tempo, fast and slow");
+});
+
+test("a child in another music club keeps their own music card", async () => {
+  const store = memoryStore();
+  await call(store, { action: "club-pick", kid: "max", slot: "music", shelf: "music", club: "piano" });
+  await call(store, { action: "club-pick", kid: "gabi", slot: "music", shelf: "music", club: "music-time" });
+  const max = (await call(store, { action: "today", kid: "max" })).body;
+  assert.equal(max.cards.find((c) => c.part === "music").title, "Piano");
+  const gabi = (await call(store, { action: "today", kid: "gabi" })).body;
+  const music = gabi.cards.find((c) => c.part === "music");
+  assert.deepEqual(music.classmates, []);
+  await call(store, { action: "card", kid: "gabi", cardId: music.id, status: "done" });
+  assert.equal((await call(store, { action: "today", kid: "max" })).body.cards.find((c) => c.part === "music").done, false);
+});
