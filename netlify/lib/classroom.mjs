@@ -1176,15 +1176,6 @@ function littleCards({ kidId, date, state, plan, rhythm, game }) {
 }
 
 function readingCard(date, lesson) {
-  if (lesson >= 120) {
-    return {
-      id: `${date}:celebrate:reading`,
-      kind: "celebrate",
-      part: "ela",
-      title: "Reading.com is finished",
-      say: "You finished every Reading.com lesson. Tell a grown-up. This one is worth a real celebration."
-    };
-  }
   return { id: `${date}:app:reading`, kind: "app", part: "ela", title: "Reading.com", href: APPS.reading.href, say: APPS.reading.say, askLesson: true, lesson };
 }
 
@@ -1204,7 +1195,8 @@ function maxCards({ date, state, plan, rhythm, write }) {
   const math = firstGrade && (weekdayIndex(date) % 2 === 1 || !regroup) ? firstGrade : regroup || firstGrade;
   if (rhythm === "weekend") return [gameCard(date, GAMES.coins), moveCard("max", date)];
   return [
-    readingCard(date, lesson),
+    // Once Max finishes Reading.com, the card leaves his board; no "finished" card (Stephanie, 2026-12-04).
+    ...(lesson >= 120 ? [] : [readingCard(date, lesson)]),
     ...(words ? [skillCard("max", words, date, state)] : []),
     mathCard(date),
     ...(math ? [skillCard("max", math, date, state)] : []),
