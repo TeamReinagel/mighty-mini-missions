@@ -43,3 +43,42 @@ test("the words name a full bed and the extras", () => {
   assert.equal(shape(20, say), "Both beds are full.");
   assert.equal(shape(4, say), "four in the first bed.");
 });
+
+import { STEPS, afterTen, moveStep, plantedLine, tenAnd, tenMiss } from "../flower-beds/beds.mjs";
+
+const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+const w = (n) => words[n];
+
+test("a teen number is ten and some more", () => {
+  assert.equal(tenAnd(12, w), "Twelve is ten and two more.");
+  assert.equal(tenAnd(10, w), "Ten is one full bed.");
+  assert.equal(tenAnd(20, w), "Twenty is two full beds.");
+});
+
+test("three clean rounds move up a step, two rough rounds move back one", () => {
+  let p = { step: "show", wins: 0, misses: 0 };
+  p = moveStep(p, true); p = moveStep(p, true);
+  assert.equal(p.step, "show");
+  p = moveStep(p, true);
+  assert.equal(p.step, "count-on");
+  p = moveStep(p, false);
+  assert.equal(p.step, "count-on");
+  p = moveStep(p, false);
+  assert.equal(p.step, "show");
+  assert.equal(moveStep({ step: "show", misses: 5 }, false).step, "show");
+  assert.equal(moveStep({ step: "own", wins: 9 }, true).step, "own");
+  assert.equal(moveStep(undefined, true).step, STEPS[0]);
+});
+
+test("the counting voice fades: show tells her the extras, count-on counts, own stays quiet", () => {
+  assert.match(afterTen("show", 14, w), /ten and four more\. Plant four more/);
+  assert.match(afterTen("count-on", 14, w), /Count on to fourteen/);
+  assert.doesNotMatch(afterTen("count-on", 14, w), /four more/);
+  assert.match(afterTen("own", 14, w), /Count the flowers/);
+  assert.equal(plantedLine("count-on", 13, 14, w), "Thirteen.");
+  assert.doesNotMatch(plantedLine("count-on", 14, 14, w), /matches/);
+  assert.match(plantedLine("show", 14, 14, w), /matches the card/);
+  assert.equal(plantedLine("own", 13, 14, w), "");
+  assert.match(tenMiss("show", "short", 14, w), /ten and four more/);
+  assert.doesNotMatch(tenMiss("own", "short", 14, w), /four more/);
+});

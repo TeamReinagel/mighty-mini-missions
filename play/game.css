@@ -201,6 +201,11 @@ button.pot {
   border-radius: 16px;
 }
 .pot.next, .seed { outline: 4px solid white; outline-offset: 3px; }
+/* The empty first bed is one big button: one tap plants ten. */
+button.bed.tap { appearance: none; border: 0; box-shadow: inset 0 0 0 4px white; cursor: pointer; }
+button.bed.tap .pot { pointer-events: none; }
+/* Marked pots show how many extras the card needs (Show me step only). */
+.pot.goal { opacity: 1; background: rgba(255, 255, 255, .55); }
 .choices { display: flex; flex-direction: column; gap: 10px; }
 .garden-choice {
   width: 100%;

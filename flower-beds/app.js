@@ -1,15 +1,18 @@
-// Essential skill: planning-3 (Working carefully). She counts the flowers and taps the
-// watering can when the beds match the card. Extra flowers still go in the next pot,
-// so the garden never signals when to stop.
+// Essential skill: planning-3 (Working carefully). She plants a full bed of ten with
+// one tap, then plants the extras and taps the watering can when the beds match the card.
+// The counting voice and the marked pots fade as she gets it (see STEPS in beds.mjs).
 import { runRounds } from "../play/set.mjs";
 import { openGame, chime, shake, record, el, load, save, fresh, word } from "../play/stage.mjs";
-import { gardenEmpty, gardenMiss, gardenPrompt, gardenRemind, nearby, shape, splitBeds } from "./beds.mjs";
+import { STEPS, afterTen, bedFirst, gardenRemind, moveStep, nearby, plantedLine, shape, splitBeds, startLine, tenAnd, tenMiss } from "./beds.mjs";
 
 const GAME = "flower-beds";
 const rng = fresh();
 const ui = openGame(document.querySelector("#app"), { title: "Flower Beds", background: "assets/bg.jpg" });
 ui.scene.classList.add("garden-scene");
 const state = load(GAME) || { stars: {}, open: ["beds"], prizes: [] };
+const forced = new URLSearchParams(location.search).get("beds");
+if (STEPS.includes(forced)) state.ladder = { step: forced, wins: 0, misses: 0 };
+if (!STEPS.includes(state.ladder?.step)) state.ladder = { step: "show", wins: 0, misses: 0 };
 
 function picture(src, className) {
   const img = document.createElement("img");
@@ -23,14 +26,20 @@ function piece(filled) {
   return picture(filled ? "assets/flower.png" : "assets/pot.png", filled ? "bloom" : "");
 }
 
-function bed(filled, start, { next, fresh }) {
-  const box = el("div", filled === 10 ? "bed full" : "bed");
-  box.setAttribute("aria-label", start === 0 ? "first bed" : "second bed");
+function bed(filled, start, { next, tap, goal = 0, fresh }) {
+  const box = el(tap ? "button" : "div", ["bed", filled === 10 ? "full" : "", tap ? "tap" : ""].filter(Boolean).join(" "));
+  if (tap) {
+    box.type = "button";
+    box.setAttribute("aria-label", "Plant a full bed of ten");
+  } else {
+    box.setAttribute("aria-label", start === 0 ? "first bed" : "second bed");
+  }
   for (let i = 0; i < 10; i += 1) {
     const index = start + i;
     const planted = i < filled;
     const isNext = next && i === filled;
-    const spot = el(isNext ? "button" : "div", ["pot", planted ? "filled" : isNext ? "next" : "wait", index === fresh ? "fresh" : ""].filter(Boolean).join(" "));
+    const marks = ["pot", planted ? "filled" : isNext ? "next" : "wait", !planted && i < goal ? "goal" : "", fresh.includes(index) ? "fresh" : ""];
+    const spot = el(isNext ? "button" : "div", marks.filter(Boolean).join(" "));
     if (isNext) {
       spot.type = "button";
       spot.setAttribute("aria-label", "Plant the next flower");
@@ -41,11 +50,19 @@ function bed(filled, start, { next, fresh }) {
   return box;
 }
 
-function view(count, { next = false, fresh = -1, layout = "stack" } = {}) {
+/** Display only: every pot fills one by one, as before. Used for the garden choices. */
+function view(count, { layout = "stack" } = {}) {
   const { first, second } = splitBeds(count);
   const garden = el("div", layout === "row" ? "garden row-beds" : "garden stack-beds");
-  garden.append(bed(first, 0, { next: next && count < 10, fresh }));
-  garden.append(bed(second, 10, { next: next && count >= 10 && count < 20, fresh }));
+  garden.append(bed(first, 0, { fresh: [] }), bed(second, 10, { fresh: [] }));
+  return garden;
+}
+
+/** Planting: the first bed is one tap; the second bed is one tap per flower. */
+function plot(made, { live, goal, fresh }) {
+  const garden = el("div", "garden stack-beds");
+  garden.append(bed(made >= 10 ? 10 : 0, 0, { tap: live && made < 10, fresh }));
+  garden.append(bed(Math.max(0, made - 10), 10, { next: live && made >= 10 && made < 20, goal, fresh }));
   return garden;
 }
 
@@ -70,12 +87,13 @@ function orderSize() {
   return 10 + Math.floor(rng() * 11);
 }
 
-
 function prefersStill() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-async function plant(count) {
+const TEN = Array.from({ length: 10 }, (_, i) => i);
+
+async function plant(count, step) {
   ui.scene.replaceChildren();
   const stage = el("div", "gardens");
   const done = wateringCan();
@@ -83,58 +101,67 @@ async function plant(count) {
   back.type = "button";
   const row = el("div", "row tools");
   const say = word;
-  const prompt = gardenPrompt(count, say);
+  const goal = step === "show" ? count - 10 : 0;
   let made = 0;
   let clean = true;
   let settled = false;
   let reviewing = false;
-  const paint = (fresh = -1) => {
-    stage.replaceChildren(view(made, { next: !reviewing && made < 20, fresh, layout: "stack" }));
+  const paint = (fresh = []) => {
+    stage.replaceChildren(plot(made, { live: !reviewing, goal: reviewing || made < 10 ? 0 : goal, fresh }));
     back.disabled = reviewing || made === 0;
     done.setAttribute("aria-label", reviewing ? "Try again" : "Watering can");
     done.querySelector(".cap").textContent = reviewing ? "Try again" : "";
   };
   const hint = askHint(() => {
     if (settled) return;
-    ui.speak(gardenRemind(count, say));
+    clean = false;
+    ui.speak(made < 10 ? startLine(count, say) : `${tenAnd(count, say)} ${step === "own" ? gardenRemind(count, say) : ""}`.trim());
   });
   row.append(hint, back, done);
   ui.scene.append(el("p", "big-num", String(count)), stage, row);
   paint();
-  ui.speak(prompt);
+  ui.speak(startLine(count, say));
   await new Promise((resolve) => {
     stage.addEventListener("click", (event) => {
-      if (settled || reviewing || !event.target.closest(".pot.next")) return;
-      if (made >= 20) return;
+      if (settled || reviewing) return;
+      if (made < 10 && event.target.closest(".bed.tap")) {
+        made = 10;
+        chime(true);
+        paint(TEN);
+        ui.speak(afterTen(step, count, say));
+        return;
+      }
+      if (made < 10 || made >= 20 || !event.target.closest(".pot.next")) return;
       made += 1;
       chime(true);
-      paint(made - 1);
-      if (document.querySelector(".line")?.textContent !== prompt) ui.speak(prompt);
+      paint([made - 1]);
+      const line = plantedLine(step, made, count, say);
+      if (line) ui.speak(line);
     });
     back.addEventListener("click", () => {
       if (settled || reviewing || made === 0) return;
-      made -= 1;
+      made = made === 10 ? 0 : made - 1;
       paint();
     });
     done.addEventListener("click", () => {
       if (settled) return;
       if (reviewing) {
         reviewing = false;
-        made = 0;
+        made = 10;
         paint();
-        ui.speak(prompt);
+        ui.speak(afterTen(step, count, say));
         return;
       }
       if (made === 0) {
-        clean = false;
         chime(false);
-        ui.speak(gardenEmpty(count, say));
+        ui.speak(bedFirst(count, say));
         return;
       }
       const verdict = made < count ? "short" : made > count ? "over" : "exact";
       if (verdict === "exact") {
         settled = true;
         chime(true);
+        ui.speak(tenAnd(count, say));
         resolve();
         return;
       }
@@ -143,7 +170,7 @@ async function plant(count) {
       paint();
       if (!prefersStill()) shake(stage);
       chime(false);
-      ui.speak(gardenMiss(verdict, count, say));
+      ui.speak(tenMiss(step, verdict, count, say));
     });
   });
   return clean;
@@ -192,22 +219,25 @@ async function choose(count) {
 
 async function round() {
   const count = orderSize();
-  const planted = await plant(count);
+  const step = state.ladder.step;
+  const planted = await plant(count, step);
   const chosen = await choose(count);
   const clean = planted && chosen;
   record(state, {
     game: GAME,
-    level: "beds",
-    flag: "count-20",
+    level: step,
+    flag: step === "own" ? "count-20" : undefined,
     clean,
     prize: clean ? { id: `flower-${(state.prizes || []).length}`, src: "assets/flower.png", alt: "flower" } : null,
     skill: "Counting",
-    item: `${count} flowers`
+    item: `${count} flowers (${step})`
   });
-  ui.stars(state.stars?.beds?.streak || 0);
+  state.ladder = moveStep(state.ladder, clean);
+  ui.stars(state.stars?.[state.ladder.step]?.streak || 0);
   ui.prizes(state.prizes);
   ui.speak(clean ? "A flower for the shelf." : "The beds are still open.");
   save(GAME, state);
 }
 
+ui.stars(state.stars?.[state.ladder.step]?.streak || 0);
 runRounds({ ui, game: GAME, play: round });
