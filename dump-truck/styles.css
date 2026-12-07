@@ -1,0 +1,31 @@
+/* Dump Truck: the truck is the picture being counted; the rock pile is the biggest thing to touch. */
+.skin-dump-truck .scene { background-color: #cfe3ee; }
+.skin-dump-truck .goal { width: min(100%, 480px); }
+.skin-dump-truck .goal svg { max-height: 14vh; }
+
+.skin-dump-truck .yard { width: min(100%, 680px); justify-self: center; }
+.skin-dump-truck .truck svg { display: block; width: 100%; height: auto; max-height: 38vh; margin: 0 auto; overflow: visible; }
+
+.skin-dump-truck .controls { align-items: center; gap: clamp(10px, 3vw, 20px); }
+.skin-dump-truck .pile {
+  width: clamp(150px, 38vw, 220px);
+  padding: 10px 10px 6px;
+  border: 0;
+  border-radius: 28px;
+  background: #e9d3a8;
+  box-shadow: 0 8px 0 rgba(36, 28, 51, .25);
+  touch-action: manipulation;
+}
+.skin-dump-truck .pile svg { display: block; width: 100%; height: auto; }
+.skin-dump-truck .pile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 4px 0 rgba(36, 28, 51, .25); }
+.skin-dump-truck .back { min-height: 64px; }
+.skin-dump-truck .go.play { min-width: clamp(120px, 26vw, 180px); min-height: 80px; font-size: clamp(1.6rem, 5vw, 2rem); }
+.skin-dump-truck .counted path:first-child { stroke: #ffd23f; stroke-width: 6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .skin-dump-truck .rock.fresh { animation: drop .26s ease-out; }
+  .skin-dump-truck .truck.drive svg { transform: translateX(110%); transition: transform .4s ease-in; }
+  .skin-dump-truck .truck.bad { animation: wobble .35s; }
+}
+/* The rock's own transform places it, so the drop moves an outer layer: translate only. */
+@keyframes drop { from { translate: 0 -60px; opacity: .3; } }

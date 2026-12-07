@@ -4,7 +4,7 @@
 // Each gap is sent once while the child is heading toward it, and once more when they reach it.
 
 import { baselineMet } from "./baselines.mjs";
-import { allSteps, goalsOf, localDate, reportCredits, stepGame, stepMilestones } from "./classroom.mjs";
+import { allSteps, goalsOf, localDate, reportCredits, stepGames, stepMilestones } from "./classroom.mjs";
 import { guideFor, kidById } from "./kids.mjs";
 import { post } from "./slack.mjs";
 
@@ -27,7 +27,7 @@ const TOLD_KEY = "classroom/gaps-told";
 
 export function coverage(kidId, goalId) {
   const steps = allSteps(kidId).filter((def) => goalsOf(def).includes(goalId));
-  const games = [...new Set(steps.map((def) => stepGame(def)?.title).filter(Boolean))];
+  const games = [...new Set(steps.flatMap((def) => stepGames(def).map((game) => game.title)))];
   if (games.length) return { kind: "game", games };
   if (OTHER_COVER[kidId]?.[goalId]) return { kind: "other", by: OTHER_COVER[kidId][goalId] };
   if (steps.length) return { kind: "lesson", lessons: steps.map((def) => def.title) };

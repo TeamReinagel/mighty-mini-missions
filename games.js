@@ -297,6 +297,17 @@ window.MIGHTY_GAMES = [
     levels: ["prek", "k"]
   },
   {
+    id: "dump-truck",
+    title: "Dump Truck",
+    icon: "./dump-truck/assets/icon.png",
+    tile: "./shared/tiles/dump-truck.webp",
+    href: "./dump-truck/",
+    profiles: ["connor"],
+    practices: ["counting"],
+    homeFor: ["connor"],
+    levels: ["prek", "k"]
+  },
+  {
     id: "word-workshop",
     title: "Word Workshop",
     icon: "./word-workshop/assets/icon.png",

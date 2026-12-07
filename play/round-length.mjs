@@ -26,7 +26,8 @@ export const ROUND_LENGTH = {
   "word-tree": 6,
   "word-workshop": 6,
   "penguin-pond": 6,
-  "letter-lights": 6
+  "letter-lights": 6,
+  "dump-truck": 6
 };
 
 export function roundsFor(game, kidId) {

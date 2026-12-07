@@ -106,6 +106,7 @@ export const GAME_NAMES = {
   "otter-slide": "Otter Slide",
   "color-tap": "Dino Picnic",
   "snack-count": "Sundae Stand",
+  "dump-truck": "Dump Truck",
   "flower-beds": "Flower Beds",
   "more-or-fewer": "Lost Sheep",
   "pattern-park": "Dino Express",

@@ -471,7 +471,8 @@ test("counting past ten opens Flower Beds for Gabi", () => {
   const counting = connor.cards.find((card) => card.part === "math");
   assert.equal(counting.stepId, "connor-count-10", "mastery from the old 3-of-4 rule does not count");
   assert.equal(counting.review, false);
-  assert.match(counting.href, /snack-count\/\?kid=connor&step=connor-count-10/);
+  // 2026-10-19 is a Dump Truck day; Dump Truck and Sundae Stand take turns (dump-truck.test.mjs).
+  assert.match(counting.href, /dump-truck\/\?kid=connor&step=connor-count-10/);
 
   const earned = buildDay({
     kidId: "connor",

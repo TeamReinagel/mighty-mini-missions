@@ -213,7 +213,8 @@ const GAMES = {
   wordTree: { id: "word-tree", title: "Word Tree", href: "../word-tree/", say: oneRound("Word Tree") },
   workshop: { id: "word-workshop", title: "Word Workshop", href: "../word-workshop/", say: oneRound("Word Workshop") },
   pond: { id: "penguin-pond", title: "Penguin Pond", href: "../penguin-pond/", say: oneRound("Penguin Pond") },
-  lights: { id: "letter-lights", title: "Letter Lights", href: "../letter-lights/", say: oneRound("Letter Lights") }
+  lights: { id: "letter-lights", title: "Letter Lights", href: "../letter-lights/", say: oneRound("Letter Lights") },
+  truck: { id: "dump-truck", title: "Dump Truck", href: "../dump-truck/", say: oneRound("Dump Truck") }
 };
 
 // Gabi's bonus game changes each school day. It comes from games for goals she has already
@@ -279,7 +280,8 @@ const EVIDENCE = {
   "word-tree": { game: "word-tree", need: ROUND_LENGTH["word-tree"] },
   "word-workshop": { game: "word-workshop", need: ROUND_LENGTH["word-workshop"] },
   "penguin-pond": { game: "penguin-pond", need: ROUND_LENGTH["penguin-pond"] },
-  "letter-lights": { game: "letter-lights", need: ROUND_LENGTH["letter-lights"] }
+  "letter-lights": { game: "letter-lights", need: ROUND_LENGTH["letter-lights"] },
+  "dump-truck": { game: "dump-truck", need: ROUND_LENGTH["dump-truck"] }
 };
 
 export function evidenceFor(kidId, gameId) {
@@ -763,6 +765,21 @@ const STEP_GAMES = {
   "connor-names-4": asStep(GAMES.lights)
 };
 
+// Steps with more than one game take turns, one game per school day, so a skill that takes weeks
+// doesn't mean the same game every day. Both games report to the step. Connor's counting
+// (2026-12-07): Dump Truck, then Sundae Stand. Day parity alternates across weekends too, since
+// Friday to Monday is three days.
+const TAKE_TURNS = {
+  "connor-count-5": [asStep(GAMES.truck), asStep(GAMES.sundae)],
+  "connor-count-10": [asStep(GAMES.truck), asStep(GAMES.sundae)]
+};
+
+function turnFor(item, date) {
+  const turns = TAKE_TURNS[item.id];
+  if (!turns) return null;
+  return date ? turns[(dayNumber(date) + 1) % turns.length] : turns[0];
+}
+
 // Joyce teaches these herself: Jungle Jump has levels only for A to F and G to L, so it can't
 // report on these letter-sound groups. (Letter names moved to Letter Lights, which can.)
 const JOYCE_TEACHES = new Set(["connor-sounds-3", "connor-sounds-4"]);
@@ -780,14 +797,27 @@ const SKILL_GAMES = {
   regroup: ["block-trade", "Moon Crates", "../block-trade/", oneRound("Moon Crates")]
 };
 
-// The game a step is played in, or null when Joyce teaches it as her own lesson.
-export function stepGame(item) {
-  const spec = JOYCE_TEACHES.has(item.id) ? null : STEP_GAMES[item.id] || SKILL_GAMES[item.activity];
+function specFor(item, date) {
+  if (JOYCE_TEACHES.has(item.id)) return null;
+  return turnFor(item, date) || STEP_GAMES[item.id] || SKILL_GAMES[item.activity] || null;
+}
+
+// The game a step is played in on `date` (without a date, its first game), or null when Joyce
+// teaches it as her own lesson.
+export function stepGame(item, date) {
+  const spec = specFor(item, date);
   return spec ? { id: spec[0], title: spec[1] } : null;
 }
 
+// Every game a step can be played in.
+export function stepGames(item) {
+  if (JOYCE_TEACHES.has(item.id)) return [];
+  const specs = TAKE_TURNS[item.id] || [STEP_GAMES[item.id] || SKILL_GAMES[item.activity]].filter(Boolean);
+  return specs.map((spec) => ({ id: spec[0], title: spec[1] }));
+}
+
 function skillCard(kidId, item, date, state) {
-  const spec = JOYCE_TEACHES.has(item.id) ? null : STEP_GAMES[item.id] || SKILL_GAMES[item.activity];
+  const spec = specFor(item, date);
   if (!spec) return lessonCard(kidId, item, date, state);
   const [id, title, href, play] = spec;
   const hands = handsFirst(state, item);
