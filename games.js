@@ -14,6 +14,7 @@ window.MIGHTY_SKILLS = [
   { id: "directions", label: "Following directions", kid: "Directions" },
   { id: "letters", label: "Letter names (big & little)", kid: "Letters" },
   { id: "letter-sounds", label: "Letter sounds", kid: "Letter sounds" },
+  { id: "writing", label: "Writing letters", kid: "Writing" },
   { id: "blending", label: "Sounding out words (CVC)", kid: "Sounding out" },
   { id: "sight-words", label: "Sight words", kid: "Sight words" },
   { id: "rhyming", label: "Rhyming", kid: "Rhymes" },
@@ -306,6 +307,22 @@ window.MIGHTY_GAMES = [
     practices: ["counting"],
     homeFor: ["connor"],
     levels: ["prek", "k"]
+  },
+  {
+    // Game Recipe tags (GAME_RECIPE.md §5): a Quest that takes him a step from tracing to writing
+    // letters from memory. Joyce steps connor-write-1 to 4; milestone KR-Read-7.
+    id: "chalk-trail",
+    title: "Pip's Chalk Trail",
+    icon: "./chalk-trail/assets/icon.png",
+    tile: "./shared/tiles/chalk-trail.webp",
+    href: "./chalk-trail/",
+    profiles: ["connor", "gabi"],
+    practices: ["writing"],
+    homeFor: ["connor"],
+    levels: ["prek", "k"],
+    category: "quest",
+    role: "step",
+    milestones: ["KR-Read-7"]
   },
   {
     id: "word-workshop",

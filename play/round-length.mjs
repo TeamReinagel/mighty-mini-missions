@@ -27,7 +27,9 @@ export const ROUND_LENGTH = {
   "word-workshop": 6,
   "penguin-pond": 6,
   "letter-lights": 6,
-  "dump-truck": 6
+  "dump-truck": 6,
+  // A trail is 6 hops: 3 to 6 letters, depending on how many gold stones he picks.
+  "chalk-trail": 4
 };
 
 export function roundsFor(game, kidId) {

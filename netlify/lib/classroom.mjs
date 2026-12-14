@@ -17,6 +17,7 @@ import {
 } from "./skills.mjs";
 import { post } from "./slack.mjs";
 import { ROUND_LENGTH } from "../../play/round-length.mjs";
+import { WORLDS as CHALK_WORLDS, SKILL as CHALK_SKILL } from "../../chalk-trail/packs.mjs";
 import { baselineMet } from "./baselines.mjs";
 import { CLUB_KIDS, buildClubDay, clubHourNow, clubPicks, countClubSession, inMusicClass, isClubCard, isMusicClassCard, picksFromLog, pinClubSessions, setClubPick } from "./club-hour.mjs";
 
@@ -152,6 +153,24 @@ export const CHAINS = {
         step({ id: "connor-numbers", title: "Numbers 1 to 10", strand: "connor-ready", strandName: "Readiness", activity: "numbers", skill: "Identifies numbers 1-10", teach: "I'll say a number. You find it.", items: 4, milestones: ["KR-Math-1"] }),
         step({ id: "connor-sort", title: "Sorting", strand: "connor-ready", strandName: "Readiness", activity: "sort", skill: "Sorting", teach: "Put the ones that go together in the same basket.", items: 4, milestones: ["KR-Math-8"] })
       ]
+    },
+    // Writing letters (KR-Read-7, "Writes many letters", Not yet on 2026-11-09): Pip's Chalk Trail,
+    // one step per world of the game (chalk-trail/packs.mjs). It takes the practice stop once
+    // Nest Numbers and Basket Sort are learned. The checklist item closes with the first three
+    // worlds (22 letters); the fourth (D P B R) follows as more practice.
+    {
+      id: "chalk",
+      steps: CHALK_WORLDS.map((world, index) => step({
+        id: world.step,
+        title: `Writing letters ${world.letters.join(" ")}`,
+        strand: "connor-write",
+        strandName: "Writing letters",
+        activity: "write-letters",
+        letters: world.letters,
+        skill: CHALK_SKILL,
+        teach: "Pick a stone, then write its letter on the chalkboard.",
+        ...(index < 3 ? { milestones: ["KR-Read-7"] } : {})
+      }))
     }
   ],
   max: [
@@ -214,7 +233,8 @@ const GAMES = {
   workshop: { id: "word-workshop", title: "Word Workshop", href: "../word-workshop/", say: oneRound("Word Workshop") },
   pond: { id: "penguin-pond", title: "Penguin Pond", href: "../penguin-pond/", say: oneRound("Penguin Pond") },
   lights: { id: "letter-lights", title: "Letter Lights", href: "../letter-lights/", say: oneRound("Letter Lights") },
-  truck: { id: "dump-truck", title: "Dump Truck", href: "../dump-truck/", say: oneRound("Dump Truck") }
+  truck: { id: "dump-truck", title: "Dump Truck", href: "../dump-truck/", say: oneRound("Dump Truck") },
+  chalk: { id: "chalk-trail", title: "Pip's Chalk Trail", href: "../chalk-trail/", say: "Walk one trail with Pip. Then come back and tap I'm done." }
 };
 
 // Gabi's bonus game changes each school day. It comes from games for goals she has already
@@ -281,7 +301,8 @@ const EVIDENCE = {
   "word-workshop": { game: "word-workshop", need: ROUND_LENGTH["word-workshop"] },
   "penguin-pond": { game: "penguin-pond", need: ROUND_LENGTH["penguin-pond"] },
   "letter-lights": { game: "letter-lights", need: ROUND_LENGTH["letter-lights"] },
-  "dump-truck": { game: "dump-truck", need: ROUND_LENGTH["dump-truck"] }
+  "dump-truck": { game: "dump-truck", need: ROUND_LENGTH["dump-truck"] },
+  "chalk-trail": { game: "chalk-trail", need: ROUND_LENGTH["chalk-trail"] }
 };
 
 export function evidenceFor(kidId, gameId) {
@@ -297,7 +318,7 @@ const FREE = {
   ethan: [GAMES.train]
 };
 
-const PART_OF_CHAIN = { reading: "ela", letters: "ela", math: "math", counting: "math", regroup: "math", "g1-math": "math", words: "ela", ready: "ready", play: "learn" };
+const PART_OF_CHAIN = { reading: "ela", letters: "ela", math: "math", counting: "math", regroup: "math", "g1-math": "math", words: "ela", ready: "ready", chalk: "ready", play: "learn" };
 const PART_TITLES = {
   max: { ela: "Reading", math: "Math", write: "Writing" },
   gabi: { ela: "Reading", math: "Math" },
@@ -762,7 +783,9 @@ const STEP_GAMES = {
   "connor-names-1": asStep(GAMES.lights),
   "connor-names-2": asStep(GAMES.lights),
   "connor-names-3": asStep(GAMES.lights),
-  "connor-names-4": asStep(GAMES.lights)
+  "connor-names-4": asStep(GAMES.lights),
+  // Pip's Chalk Trail (2026-12-14), built for KR-Read-7: each world reports to its own step.
+  ...Object.fromEntries(CHALK_WORLDS.map((world) => [world.step, asStep(GAMES.chalk)]))
 };
 
 // Steps with more than one game take turns, one game per school day, so a skill that takes weeks

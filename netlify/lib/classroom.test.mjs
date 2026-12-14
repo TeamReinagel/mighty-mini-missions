@@ -149,7 +149,13 @@ test("Connor's practice card is the next Not sure checklist game, and finishes a
   const learned = { graded: 6, correct: 6, recent: [true, true, true, true, true, true], mastered: true };
   const sorting = buildDay({ kidId: "connor", date: "2026-11-10", state: { steps: { "connor-numbers": learned } } });
   assert.equal(sorting.cards.find((entry) => entry.part === "ready").gameId, "basket-sort");
-  const none = buildDay({ kidId: "connor", date: "2026-11-10", state: { steps: { "connor-numbers": learned, "connor-sort": learned } } });
+  // With both shown, the practice stop moves on to writing letters in Pip's Chalk Trail.
+  const writing = buildDay({ kidId: "connor", date: "2026-11-10", state: { steps: { "connor-numbers": learned, "connor-sort": learned } } });
+  const chalk = writing.cards.find((entry) => entry.part === "ready");
+  assert.equal(chalk.gameId, "chalk-trail");
+  assert.match(chalk.href, /chalk-trail\/\?kid=connor&step=connor-write-1/);
+  const allWorlds = Object.fromEntries(["connor-numbers", "connor-sort", "connor-write-1", "connor-write-2", "connor-write-3", "connor-write-4"].map((id) => [id, learned]));
+  const none = buildDay({ kidId: "connor", date: "2026-11-10", state: { steps: allWorlds } });
   assert.equal(none.cards.some((entry) => entry.part === "ready"), false);
   assert.equal(buildDay({ kidId: "connor", date: "2026-11-08" }).cards.some((entry) => entry.part === "ready"), false);
 
