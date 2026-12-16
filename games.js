@@ -325,6 +325,21 @@ window.MIGHTY_GAMES = [
     milestones: ["KR-Read-7"]
   },
   {
+    // Game Recipe tags: a Maker that reinforces writing letters he already writes (review),
+    // on Monster Maker's engine with Chalk Trail's chalkboard. No Joyce step; progress log only.
+    id: "letter-monsters",
+    title: "Letter Monster Maker",
+    icon: "./letter-monsters/assets/icon.png",
+    tile: "./shared/tiles/letter-monsters.webp",
+    href: "./letter-monsters/",
+    profiles: ["connor", "gabi"],
+    practices: ["writing"],
+    levels: ["prek", "k"],
+    category: "maker",
+    role: "review",
+    milestones: ["KR-Read-7"]
+  },
+  {
     id: "word-workshop",
     title: "Word Workshop",
     icon: "./word-workshop/assets/icon.png",

@@ -156,3 +156,12 @@ export function judge(ink, target, { eased = false } = {}) {
   return { ok, mine, other, otherLetter, ranked, scribble };
 }
 
+
+// Free writing (no letter asked): the closest letter, if the ink passes for it.
+export function readLetter(ink) {
+  const first = judge(ink, "O");
+  if (first.empty || !first.ranked?.length) return null;
+  const guess = first.ranked[0][0];
+  const check = guess === "O" ? first : judge(ink, guess);
+  return check.ok ? guess : null;
+}

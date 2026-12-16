@@ -1,0 +1,102 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Andika", "Avenir Next", system-ui, sans-serif; background: #efe7ff; color: #3b2a4a; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; background: none; color: inherit; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+#app { position: fixed; inset: 0; }
+
+/* shared icon buttons (shared/UI-ICONS.md) */
+.with-icon { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 6px; border-radius: 18px; background: #fffaf0f0; font-weight: 700; box-shadow: 0 3px 0 #0000001f; }
+.btn-icon { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; flex: none; }
+.btn-icon img { width: 100%; height: 100%; display: block; }
+.btn-label { font-size: 16px; }
+.with-icon.big { padding: 8px 22px 8px 8px; font-size: 20px; }
+.with-icon.big .btn-icon { width: 58px; height: 58px; }
+.with-icon.small { padding: 4px 10px 4px 4px; }
+.with-icon:disabled { opacity: .45; }
+.with-icon:active:not(:disabled) { transform: scale(.95); }
+
+/* ---------- home ---------- */
+.home { height: 100%; background-size: cover; background-position: center; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.homelink { align-self: flex-start; font-weight: 700; color: #3b2a4a; text-decoration: none; background: #fffaf0; padding: 10px 14px; border-radius: 14px; }
+.home-card { background: #ffffffd9; border-radius: 30px; padding: 18px 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 8px 30px #3b2a4a26; }
+.mascot { height: min(26vh, 200px); }
+.title { margin: 0; font-size: clamp(28px, 5vh, 44px); text-align: center; line-height: 1.05; }
+.gallery { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 900px; }
+.gal { width: 120px; background: #ffffffd9; border-radius: 20px; padding: 6px; display: flex; flex-direction: column; align-items: center; }
+.gal svg { width: 100%; height: 100px; }
+.galname { font-weight: 700; }
+
+/* ---------- build: monster on top in portrait, beside the board in landscape ---------- */
+.build { height: 100%; display: grid; grid-template-rows: minmax(250px, 40%) 1fr; }
+@media (orientation: landscape) { .build { grid-template-rows: none; grid-template-columns: 42% 1fr; } }
+.stage { position: relative; background-size: cover; background-position: center; display: flex; flex-direction: column; padding: 10px; min-height: 0; }
+.top { display: flex; align-items: center; gap: 8px; }
+.steps { flex: 1; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+.steps .dot { width: 34px; height: 34px; border-radius: 50%; background: #ffffffa6; display: grid; place-items: center; opacity: .55; }
+.steps .dot svg { width: 26px; height: 26px; }
+.steps .dot.done { opacity: 1; }
+.steps .dot.now { opacity: 1; outline: 3px solid #3ddc84; }
+.monster { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.monster svg { width: 100%; height: 100%; }
+.mascot-stage { max-height: 70%; max-width: 70%; }
+.monster-svg .pop { animation: pop 0.5s cubic-bezier(.3, 1.6, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+.panel { min-height: 0; position: relative; }
+.panel.choices { background: #fffaf0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 28vw), 1fr)); gap: 12px; padding: 16px; align-content: center; overflow-y: auto; }
+.choice { aspect-ratio: 1; background: #fff; border-radius: 24px; box-shadow: 0 5px 0 #d9cdf5; padding: 10px; transition: transform .2s ease-out; }
+.choice svg { width: 100%; height: 100%; }
+.choice:active, .choice.picked { transform: scale(1.06); }
+
+.panel.writing { background: #2f5d4a; border-top: 10px solid #9b6b3e; display: grid; grid-template-rows: 1fr auto; }
+@media (orientation: landscape) { .panel.writing { border-top: 0; border-left: 10px solid #9b6b3e; } }
+.parthead { position: absolute; left: 12px; top: 10px; display: flex; align-items: center; gap: 6px; background: #fffaf0; border-radius: 18px; padding: 6px 12px 6px 6px; z-index: 2; }
+.parthead svg { width: 44px; height: 44px; }
+.parthead .count { font-size: 24px; font-weight: 700; }
+.nametag { font-size: 28px; font-weight: 700; padding: 0 10px; }
+.lettercard { position: absolute; right: 12px; top: 10px; z-index: 2; }
+.lettercard .lsvg { width: 96px; height: 96px; background: #fffdf4; border-radius: 16px; padding: 8px; }
+.lettercard .lsvg polyline { stroke: #2d2a26; }
+.board { position: relative; min-height: 0; display: grid; grid-template-rows: 1fr auto; grid-row: 1 / span 2; }
+.slate { width: 100%; height: 100%; display: block; touch-action: none; }
+.board.off .slate { opacity: .55; }
+.tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px 14px; }
+.toolbtn.erase { min-width: 76px; height: 60px; border-radius: 20px; background: #ffffff26; color: #fff; font-weight: 700; font-size: 18px; }
+.toolbtn.done .btn-icon { width: 56px; height: 56px; }
+.toolbtn.next { margin-left: auto; }
+
+/* letter pictures */
+.lsvg polyline { fill: none; stroke: #2d2a26; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.lsvg .start { fill: #3ddc84; }
+.lsvg.tiny { width: 36px; height: 36px; background: #fffdf4; border-radius: 8px; padding: 2px; }
+.lsvg.tiny .start { display: none; }
+
+/* ---------- meet the monster ---------- */
+.meet { height: 100%; background-size: cover; background-position: center; display: grid; grid-template-rows: 1fr auto; padding: 14px; gap: 10px; }
+@media (orientation: landscape) { .meet { grid-template-rows: none; grid-template-columns: 1.2fr 1fr; } }
+.meetmonster { min-height: 0; display: flex; align-items: center; justify-content: center; }
+.meetmonster svg { width: 100%; height: 100%; animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.meetside { background: #ffffffe0; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; align-self: center; }
+.meetside h2 { margin: 0; font-size: clamp(28px, 5vh, 44px); }
+.usedletters { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 360px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* Small screens: icon-only top buttons so the build steps stay one row. */
+@media (max-height: 520px), (max-width: 520px) {
+  .top .with-icon.small .btn-label { display: none; }
+  .top .with-icon.small { padding: 4px; }
+  .steps { flex-wrap: nowrap; gap: 2px; min-width: 0; overflow: hidden; }
+  .top > .with-icon { flex: none; }
+  .steps .dot { width: 24px; height: 24px; }
+  .steps .dot svg { width: 18px; height: 18px; }
+}
+.home:not(:has(.gallery)) { justify-content: center; }
+.home:not(:has(.gallery)) .homelink { position: absolute; top: 14px; left: 14px; }
+
+.poof { position: absolute; pointer-events: none; z-index: 3; animation: poof .45s ease-out forwards; }
+@keyframes poof { 0% { transform: scale(.5); opacity: 0; } 35% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+.stage { background-position: center 70%; }
+.mascot-stage { max-height: 78%; filter: drop-shadow(0 10px 14px #3b2a4a33); }
+.mascot { filter: drop-shadow(0 8px 12px #3b2a4a33); }
