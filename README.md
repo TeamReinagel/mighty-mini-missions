@@ -103,6 +103,20 @@ What the report counts as:
 
 If you created the Slack app from an older manifest, update it from the manifest again (with the same `YOUR-SITE` replacement), then click **Reinstall to Workspace**. Newer versions add **Interactivity** (for the Approve buttons), the `users:read` permission (so Joyce knows who's talking), and `files:read` (so she can open files you send her).
 
+### School breaks
+
+Tell Joyce in Slack (a DM, or the channel with @Joyce) when there's no school: "no school Dec 21 to Jan 1, Christmas break", "Gabi's sick today", "taking Friday off for Max's birthday", "we're on vacation next week". She confirms the days and who's off. Leave out names and it's everyone.
+
+On a break day:
+
+- **Today with Joyce** says no school and shows that child's free games and a move card, with nothing required and no cold check.
+- When everyone is off, Joyce skips the morning notes and the game-gap check.
+- When Max is off all week, she skips the Friday AdaptedMind reminder.
+- When everyone is off all week, Friday gets one line instead of a report. The next report covers everything since the last one.
+- In a partly-off week, the report knows which days were breaks, so a quiet stretch isn't read as a struggle.
+
+Plans change: "actually we're doing school tomorrow" or "Gabi's better, she'll do school Thursday" puts those days back. "What breaks are coming up?" lists them. A sick day told a few days late still counts for that week's report. Breaks are kept in Blobs at `joyce/breaks.json` (`netlify/lib/school-breaks.mjs`).
+
 ### Sending Joyce files
 
 Send Joyce a file in a direct message, or in a channel message that names her: a PDF (like an app's progress report), a photo of a worksheet, a forwarded email, or a text file. She reads it and saves what it says about each child for Friday's report. Files in channel messages that don't name her are never opened. If she can't open a file, she says why instead of dropping it. Opening files needs the Slack app's `files:read` permission.

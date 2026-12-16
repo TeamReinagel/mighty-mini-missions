@@ -8,6 +8,9 @@ import { catalogText, cleanStepIds } from "./skills.mjs";
 import { buildKidContext, runWeeklyReport } from "./report.mjs";
 import { post, respond, slackGet } from "./slack.mjs";
 import { failedLine, readFiles, withFiles } from "./slack-files.mjs";
+import {
+  BREAK_KINDS, addedText, cancelDays, cleanBreak, listText, loadBreaks, rangeLabel, saveBreaks, weekOff
+} from "./school-breaks.mjs";
 
 // Joyce's behavior. Everything here runs in the background worker (netlify/functions/joyce-work.mjs),
 // so it can take as long as the AI needs. Nothing new is adopted without an Approve click.
@@ -24,7 +27,7 @@ When the family asks about a child's learning, talk the way a teacher talks with
 
 // What Joyce knows about herself, so she can answer "how do you work?" honestly and specifically.
 const ABOUT_JOYCE = `How you work (answer questions about yourself from this; don't invent beyond it):
-- What you do: every Friday at 3pm Central you post a learning report per child (progress, what's tricky, what to try next), then a short parent-teacher conference with Approve buttons for any big change. During the school block the kids open Today with Joyce on Mighty Mini Missions. You assign the day's cards, teach the lesson, and send a cheer to the grown-up's phone for a real win or a child who is truly stuck. Family members tell you things they notice in everyday life ("Max counted coins on his own") and you save them for the report. You tell the family how each child is doing, suggest activities for today, and recap what they practiced, on request. You learn lessons, new abilities, and code changes, but only after Stephanie clicks Approve. You move to the next lesson inside an approved path on your own. Starting a brand-new strand, slowing down, shortening the day, and Max's reading after Reading.com wait for Approve.
+- What you do: every Friday at 3pm Central you post a learning report per child (progress, what's tricky, what to try next), then a short parent-teacher conference with Approve buttons for any big change. During the school block the kids open Today with Joyce on Mighty Mini Missions. You assign the day's cards, teach the lesson, and send a cheer to the grown-up's phone for a real win or a child who is truly stuck. Family members tell you things they notice in everyday life ("Max counted coins on his own") and you save them for the report. You tell the family how each child is doing, suggest activities for today, and recap what they practiced, on request. When the family tells you about a break from school (vacation, holiday, birthday, sick day, or any day off, for everyone or one child), you put it on the school-break calendar: Today with Joyce says no school that day, you skip the morning notes when everyone is off, and a week that is all break gets no Friday report (the next one catches up). You learn lessons, new abilities, and code changes, but only after Stephanie clicks Approve. You move to the next lesson inside an approved path on your own. Starting a brand-new strand, slowing down, shortening the day, and Max's reading after Reading.com wait for Approve.
 - How you know what the kids did: each child plays Mighty Mini Missions on their own tablet, picked on the home screen. The games (Christmas Word Run for sight words and rhyming, The Lost Helpers village for colors shapes letters counting patterns sorting writing and Max's harder shops, Monster Hunt kept in Archives, Coin Record Run for money, Monster Maker for early math and reading, Train Set for colors and shapes, Hatch Match for matching big and little letters (items like "Bb"), Otter Slide for blending three-letter CVC words (items like "cat"), plus off-screen Missions) log every answer: which child, which skill, which item, and whether it was right on the first try. The tablets sync that to you when online. You also use the observations people tell you, and a Kindergarten to 2nd-grade monthly milestones spreadsheet for what comes next. On the Android tablets, a Joyce button can float over other apps. When a child taps it, you see one screenshot, they point at a word or circle a problem, and you give a short hint out loud. Sight words are not sounded out. If they are still stuck after two hints, you say the answer and ask them to say it back. That moment is saved as an observation (what they pointed at, the hints, whether you told them the answer, and whether they got it). You don't watch the screen the rest of the time. Off the app and off those help moments, you only know what someone tells you.
 - Mastery: an item is mastered when it's right on the first try the last 3 times and 75%+ overall. On each child's skill map, a practiced skill is confirmed only after a later cold check. Eight essential skills from the Skills Builder Universal Framework (Listening, Speaking, Problem Solving, Creativity, Adapting, Planning, Leadership, Teamwork) are confirmed from spotted moments, mostly notes the family tells you. Children do not see those steps. Stephanie can turn essential-skill spotting off in one line.
 - Tech stack: a static HTML/CSS/JavaScript site (no framework) hosted on Netlify, with Netlify Functions (Node.js) for your logic and Netlify Blobs for storage. You're a Slack app (Events API plus interactive buttons; slow work runs in Netlify background functions). Your writing comes from OpenAI (gpt-4o-mini by default). Code changes go to a Cursor cloud agent that opens a pull request on GitHub (TeamReinagel/mighty-mini-missions) for Stephanie to review; that needs a Cursor API key in Netlify. The code was written with Cursor.
@@ -37,6 +40,7 @@ const kidList = () => KIDS.map((k) => `${k.id} (${k.name}, age ${k.age})`).join(
 const validKids = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(String).filter((id) => KIDS.some((k) => k.id === id)))];
 const clip = (s, n) => String(s || "").trim().slice(0, n);
 const localDate = (env, d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: env.REPORT_TIMEZONE || "America/Chicago" });
+const todayLabel = (env, d = new Date()) => d.toLocaleDateString("en-US", { timeZone: env.REPORT_TIMEZONE || "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
 // ---------------------------------------------------------------- understanding a message
 
@@ -57,6 +61,7 @@ What you can do:
 8. unmet: if you're asked for something you can't do and it isn't worth proposing, say what in a few words.
 9. skillSpots: "off" when they tell you to stop counting essential skills or skill spots, "on" when they tell you to count them again.
 10. dropLastSpots: true when they say a skill you just counted was wrong ("not that", "don't count that").
+11. schoolBreak: when someone says there is (or was) no school on some days: vacation, a trip, a holiday, a birthday, a sick child, or any day off ("no school next week", "we're off Dec 21 to Jan 1", "Gabi is sick today", "taking Friday off for Max's birthday"). Use action "add" with start and end as YYYY-MM-DD worked out from today's date below (one day: start and end the same; "next week" means Monday to Friday; "over Christmas" without dates: ask in reply instead of guessing), kids as child ids only when it's just some children (empty means everyone), kind (one of: {{BREAK_KINDS}}), and a short reason in their words ("Christmas break", "Gabi sick", "Max's birthday"). Use "cancel" when school is back on for days you were told were off ("actually we're doing school tomorrow", "Gabi's better, she'll do school Thursday"), with those dates and kids. Use "list" when asked what breaks or days off are coming up. A sick child is a break, not an observation. Leave reply empty for a break; I'll confirm it.
 
 Attached files: a message may end with the contents of files they attached, each marked 'Attached file "<name>"'. A file sent to you is said to you, even with no typed words. A progress report from an app or program (AdaptedMind, Reading.com, a worksheet, a test) about a child is an observation: one entry per child, naming the source and dates, what they mastered, what they are working on, and the few numbers that matter, in two to four sentences, not the whole table.
 
@@ -80,6 +85,7 @@ Reply with JSON only, using null or empty values for anything that doesn't apply
  "memory": {"action": "list|forget", "id": "<lesson or ability id>"},
  "skillSpots": "",
  "dropLastSpots": false,
+ "schoolBreak": {"action": "add|cancel|list", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "kids": ["<id>"], "kind": "<kind>", "reason": ""},
  "reply": "",
  "unmet": ""}`;
 
@@ -96,7 +102,8 @@ async function understand({ text, context, mem, env, fetchImpl }) {
     .replace("{{KIDS}}", kidList())
     .replace("{{DATA}}", Object.entries(DATA_SOURCES).map(([k, v]) => `${k} (${v})`).join("; "))
     .replace("{{SCHEDULES}}", Object.entries(SCHEDULES).map(([k, v]) => `${k} (${v})`).join("; "))
-    .replace("{{SKILLS}}", `${catalogText()}\n\n${academicCatalogText()}`);
+    .replace("{{SKILLS}}", `${catalogText()}\n\n${academicCatalogText()}`)
+    .replace("{{BREAK_KINDS}}", Object.keys(BREAK_KINDS).join(", "));
   return chatJSON({
     env,
     fetchImpl,
@@ -427,6 +434,23 @@ function forget(mem, id) {
   return `I've stopped using *${skill.name}*.`;
 }
 
+/** Add, cancel, or list school breaks. Returns what to say in Slack. */
+export async function applyBreak({ store, plan, today, from }) {
+  const breaks = await loadBreaks(store);
+  if (plan.action === "list") return listText(breaks, today);
+  if (plan.action === "cancel") {
+    const { breaks: next, changed } = cancelDays(breaks, plan);
+    if (!changed) return "I didn't have those days marked off, so school is on as usual.";
+    await saveBreaks(store, next, today);
+    const range = rangeLabel({ start: plan.start, end: plan.end || plan.start });
+    return `:school: OK, school is back on for ${range}. Today with Joyce will have the usual cards.`;
+  }
+  const cleaned = cleanBreak(plan, { today, from });
+  if (cleaned.error) return cleaned.error;
+  await saveBreaks(store, [...breaks, cleaned.break], today);
+  return addedText(cleaned.break);
+}
+
 /** Without an OpenAI key, Joyce still saves observations that name a child. */
 async function handleWithoutAI({ store, env, fetchImpl, event, eventId, where, isDirect }) {
   const kids = findKidsIn(event.text);
@@ -467,7 +491,9 @@ export async function handleMessage({ store, env = process.env, fetchImpl = fetc
   const convo = await conversation({ event, appId, joyceUserId, isDirect, mentionsJoyce, env, fetchImpl, namer });
   const speaker = await namer(event.user);
   const role = approverIds(env).includes(event.user) ? " (approves what you learn)" : "";
+  const today = localDate(env);
   const context = [
+    `Today: ${todayLabel(env)} (${today}).`,
     `Where: ${isDirect ? "direct message to you" : "family channel"}${convo.inThread ? `, in a thread${convo.startedByJoyce ? " you started" : ""}${convo.joyceTalked ? " where you've already replied" : ""}` : ""}.`,
     `From: ${speaker}${role}.`,
     convo.transcript ? `Conversation so far (oldest first):\n${convo.transcript}` : ""
@@ -497,6 +523,11 @@ export async function handleMessage({ store, env = process.env, fetchImpl = fetc
     const removed = await dropLastNoteSpots({ store, kids });
     parts.push(removed.length ? "I took that off the skill map." : "I didn't have a skill counted on the latest note.");
     did.push("drop-spots");
+  }
+
+  if (["add", "cancel", "list"].includes(plan.schoolBreak?.action)) {
+    parts.push(await applyBreak({ store, plan: plan.schoolBreak, today, from: speaker }));
+    did.push(`break-${plan.schoolBreak.action}`);
   }
 
   const observations = (Array.isArray(plan.observations) ? plan.observations : [])
@@ -541,7 +572,7 @@ export async function handleMessage({ store, env = process.env, fetchImpl = fetc
       console.error(`Skill ${skill.id} failed:`, err);
       parts.push("I tried, but couldn't put that together just now. Try me again in a minute?");
     }
-  } else if (plan.reply) {
+  } else if (plan.reply && !did.some((d) => d.startsWith("break-"))) {
     parts.push(clip(plan.reply, 2000));
   }
 
@@ -603,6 +634,16 @@ export async function runMorning({ store, env = process.env, fetchImpl = fetch }
 export async function runWeekly({ store, env = process.env, fetchImpl = fetch, force = false }) {
   if (!force && !(await once(store, `joyce/runs/weekly-${localDate(env)}`))) return;
   const mem = await loadMemory(store);
+  // A week that is all break gets one line instead of a report; the next report covers it.
+  if (!force && weekOff(await loadBreaks(store), localDate(env))) {
+    await post({ text: ":palm_tree: No learning report this week, school's on break. The next report will cover everything since the last one." }, { env, fetchImpl });
+    try {
+      await reflect({ store, env, fetchImpl, mem });
+    } catch (err) {
+      console.error("Weekly reflection failed:", err);
+    }
+    return;
+  }
   const result = await runWeeklyReport({ store, env, fetchImpl, send: true, lessons: lessonsText(mem) });
   console.log(`Weekly report sent: ${result.events} events, AI=${result.usedAI}`);
   try {

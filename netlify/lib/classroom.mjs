@@ -5,6 +5,7 @@
 // Joyce advances inside a path on her own. A "Not now" on a conference decision is what puts a hold on.
 
 import { createHash } from "node:crypto";
+import { breakOn, loadBreaks } from "./school-breaks.mjs";
 import { helpLine, itemsFor } from "./classroom-content.mjs";
 import { larkAssignment, larkPick } from "../../lark-play/plan.mjs";
 import { EPISODE_IDS, SERIES, focusFor, recordFinished, seriesFor } from "../../lark-play/episodes.mjs";
@@ -583,11 +584,13 @@ async function saveState(store, kidId, { credited, ...state }) {
   });
 }
 
+// The plan carries the school-break calendar along for buildDay, but never saves it.
 export async function loadPlan(store) {
-  return { ...emptyPlan(), ...((await store.get(PLAN_KEY, { type: "json" })) || {}) };
+  const [saved, breaks] = await Promise.all([store.get(PLAN_KEY, { type: "json" }), loadBreaks(store)]);
+  return { ...emptyPlan(), ...(saved || {}), breaks };
 }
 
-async function savePlan(store, plan) {
+async function savePlan(store, { breaks, ...plan }) {
   await store.setJSON(PLAN_KEY, plan);
 }
 
@@ -1051,8 +1054,8 @@ function recentItems(state, stepId) {
   return out;
 }
 
-function pinCheck(state, kidId, date) {
-  if (rhythmFor(weekdayIndex(date)) === "weekend") return null;
+function pinCheck(state, kidId, date, plan = {}) {
+  if (rhythmFor(weekdayIndex(date)) === "weekend" || breakOn(plan.breaks || [], date, kidId)) return null;
   const due = checkDue(state.steps, allSteps(kidId), date);
   if (!due) return null;
   const items = itemsFor({ ...due, items: 3, fixed: false }, `${date}:check:${due.id}`, [], recentItems(state, due.id));
@@ -1073,7 +1076,7 @@ function pinBoard(state, kidId, date, plan) {
   }));
   const day = { done: [], skipped: [], quit: [], ...(state.days?.[date] || {}) };
   day.board = {
-    shorter, lessons, check: pinCheck(state, kidId, date),
+    shorter, lessons, check: pinCheck(state, kidId, date, plan),
     ...(seriesFor(kidId).length ? { lark: larkPick(kidId, date, state) } : {}),
     ...(WRITERS.has(kidId) ? { write: writePlanFor(kidId, state) } : {})
   };
@@ -1118,7 +1121,9 @@ export function buildDay({ kidId, date, state = emptyState(), plan = emptyPlan()
   const kid = CLASS_KIDS[kidId];
   if (!kid) return null;
   const weekday = weekdayIndex(date);
-  const rhythm = rhythmFor(weekday);
+  // A school break turns the day into a no-school day, like a weekend.
+  const off = breakOn(plan.breaks || [], date, kidId);
+  const rhythm = off ? "weekend" : rhythmFor(weekday);
   const board = state.days?.[date]?.board || null;
   const shorter = board ? Boolean(board.shorter) : Boolean(plan.kids?.[kidId]?.shorter);
   const working = { ...state, shorter, ...(board ? { boardLessons: board.lessons } : {}) };
@@ -1148,7 +1153,8 @@ export function buildDay({ kidId, date, state = emptyState(), plan = emptyPlan()
     date,
     weekday: weekdayName,
     rhythm,
-    greeting: greeting(kidId, kid.name, dose),
+    ...(off ? { noSchool: { kind: off.kind, reason: off.reason } } : {}),
+    greeting: greeting(kidId, kid.name, dose, off),
     cards,
     dose,
     free: (FREE[kidId] || []).map((game) => ({ id: game.id, title: game.title, href: game.href })),
@@ -1156,7 +1162,10 @@ export function buildDay({ kidId, date, state = emptyState(), plan = emptyPlan()
   };
 }
 
-function greeting(kidId, name, dose) {
+function greeting(kidId, name, dose, off = null) {
+  if (off?.kind === "sick") return `Rest up, ${name}. No school today. These are here if you feel like it.`;
+  if (off?.kind === "birthday") return `Happy day, ${name}! No school today. These are here if you want them.`;
+  if (off) return `Hi ${name}. No school today, it's a break. These are here if you want them.`;
   if (!dose) return `Hi ${name}. No school today. These are here if you want them.`;
   if (dose.complete) return `You're done for today, ${name}.`;
   const named = dose.parts.filter((part) => part.id !== "bonus").map((part) => part.title.toLowerCase());
@@ -1325,7 +1334,8 @@ async function roomStatus({ store, env, fetchImpl, date, plan }) {
   const kids = [];
   for (const id of Object.keys(CLASS_KIDS)) {
     const state = await loadState(store, id);
-    const started = Boolean(state.days?.[date]?.board);
+    // A child on a break doesn't hold up "everyone's done".
+    const started = Boolean(state.days?.[date]?.board) && !breakOn(plan.breaks || [], date, id);
     const complete = started && Boolean(buildDay({ kidId: id, date, state, plan })?.dose?.complete);
     kids.push({ id, name: CLASS_KIDS[id].name, started, complete });
   }

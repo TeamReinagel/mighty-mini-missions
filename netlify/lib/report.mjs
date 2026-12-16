@@ -1,4 +1,5 @@
 import { chatJSON } from "./ai.mjs";
+import { breakDaysBetween, breakNote, loadBreaks } from "./school-breaks.mjs";
 import { skillMaps, stepMilestones } from "./classroom.mjs";
 import { baselineMet } from "./baselines.mjs";
 import { GAME_NAMES, curriculumText, nextSteps } from "./curriculum.mjs";
@@ -454,6 +455,9 @@ export async function runWeeklyReport({ store, env = process.env, now = new Date
   for (const summary of summaries) summary.skillMap = maps[summary.kidId] || null;
 
   const header = `:books: *Joyce's weekly learning report* \u00b7 ${weekLabel(since, now, tz)}`;
+  const day = (d) => d.toLocaleDateString("en-CA", { timeZone: tz });
+  const breakDays = breakDaysBetween(await loadBreaks(store), day(since), day(now));
+  const breaks = breakNote(breakDays);
   const footer = `_Tell me what you notice during the week: post here or message me with a child's name, like "Max counted coins on his own." Ask me "what should we do today?" any morning, and correct me anytime; I'll ask before I remember anything._`;
   const month = now.toLocaleDateString("en-US", { month: "long", timeZone: tz });
 
@@ -461,10 +465,12 @@ export async function runWeeklyReport({ store, env = process.env, now = new Date
   let usedAI = false;
   const metThisWeek = [];
   if (!events.length && !observations.length) {
-    body = "No game, mission, or observation activity this week. If the kids did play, open Mighty Mini Missions on each tablet while it's online so their progress can sync.";
+    body = breakDays.length
+      ? "A quiet week with school breaks, so nothing new to report. Enjoy the time off!"
+      : "No game, mission, or observation activity this week. If the kids did play, open Mighty Mini Missions on each tablet while it's online so their progress can sync.";
   } else {
     try {
-      const ai = await writeWithAI({ summaries, env, fetchImpl, month, lessons, timeoutMs: aiTimeoutMs });
+      const ai = await writeWithAI({ summaries, env, fetchImpl, month, lessons: [lessons, breaks].filter(Boolean).join("\n\n"), timeoutMs: aiTimeoutMs });
       body = ai.report;
       usedAI = true;
       const milestoneById = new Map(allMilestones().map((m) => [m.id, m]));
