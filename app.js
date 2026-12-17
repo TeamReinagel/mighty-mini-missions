@@ -62,6 +62,7 @@ const DEFAULT_PROFILES = [
 // Kids every device already had before `seededKids` was saved. Newer defaults (Ethan) are added
 // once to existing devices; a child removed later is not added back.
 const LEGACY_SEEDED_KIDS = ["max", "gabi", "connor"];
+const CARD_KIDS = new Set(["max", "gabi", "connor", "ethan"]);
 const NEW_PROFILE_COLORS = ["#a78bfa", "#f472b6", "#38bdf8", "#facc15", "#fb7185"];
 
 /** @typedef {{id:string, category:string, difficulty:'easy'|'medium'|'hard'|'any', minutes?:string, title:string, prompt:string, materials:string[], steps:string[], siblingStation?:string}} Mission */
@@ -911,6 +912,11 @@ async function main() {
     persist();
     updateProfileHeader();
     updateSegments();
+    // A homeschool child's home is today's cards from Joyce. All games stay one tap away there.
+    if (CARD_KIDS.has(profileId)) {
+      location.href = `./classroom/?kid=${encodeURIComponent(profileId)}`;
+      return;
+    }
     openHub();
   }
 
@@ -1772,6 +1778,15 @@ async function main() {
   updateSegments();
   ensureProfilePickerPanel();
   route();
+  // "All games" on a child's cards comes back here as ?games=<kid> and opens their games.
+  const gamesFor = new URLSearchParams(location.search).get("games");
+  if (gamesFor && state.profiles.some((p) => p.id === gamesFor)) {
+    state.activeProfileId = gamesFor;
+    persistProfiles();
+    updateProfileHeader();
+    updateSegments();
+    openHub();
+  }
 
   // Small sanity check for extremely small libraries.
   if (missions.length < 10) {

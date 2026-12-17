@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>My mountain</title>
+  <link rel="stylesheet" href="./map.css" />
+</head>
+<body>
+  <main id="stage" aria-live="polite">
+    <div id="canvas"></div>
+  </main>
+  <header class="map-top">
+    <a class="chip" id="cards-link" href="../classroom/"><img src="../shared/ui-icons/back.jpg" alt="" />My cards</a>
+    <span class="chip who" id="who"></span>
+    <span class="pill" id="private"></span>
+    <a class="grown" id="grown-link" href="./grown-up/">Grown-up</a>
+  </header>
+  <div class="finds" id="finds"></div>
+  <section id="trail" class="trail-view" hidden></section>
+  <script type="module" src="./map.js"></script>
+</body>
+</html>

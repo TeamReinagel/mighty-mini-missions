@@ -238,6 +238,13 @@ Add these with the other Netlify environment variables, then redeploy:
 
 The first time on the phone, a grown-up enters the code. After that Max can tap **Talk with Sid**.
 
+## Today's cards and the mountain
+
+- Picking Max, Gabi, Connor, or Ethan opens **today's cards** (`/classroom/?kid=`): Joyce's assigned work dealt as a hand. One big card is next, the rest fan out beside it, and the bonus is the child's pick. **All games** opens that child's game grid (`/?games=<kid>`).
+- **My mountain** (`/map/?kid=`) is the Set Free Map: four trails (Reading, Writing, Math, On my own) climbing Pre-K to 5th grade, with flags at the grade 5 lines. Discoveries (science, places, art and music, home and life) sit beside it.
+- **Grown-up marks:** `/map/grown-up/?kid=` (behind a grown-up math question). **Placement check:** `/map/placement/?kid=` (about 5 minutes each for reading and math).
+- When a line lights up, the next visit to the cards shows a pop-up with that trail's climb.
+
 ## Run it
 
 ### Option A (recommended): run the local app server (also enables image generation)

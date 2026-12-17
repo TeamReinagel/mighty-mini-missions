@@ -190,7 +190,7 @@ function header(title, line) {
   photo.src = "./joyce.png";
   photo.alt = "Joyce";
   const copy = el("div");
-  const back = el("a", "back", "Home");
+  const back = el("a", "back", "Switch kid");
   back.href = "../";
   const h = el("h1", "", title);
   const p = el("p", "", line || "");
@@ -238,13 +238,81 @@ async function load() {
     warmStory(day);
     document.documentElement.style.setProperty("--kid", day.color || "#7c6cf0");
     renderBoard();
-    if (!day.dose?.complete) say(day.greeting);
+    const news = await mountainNews();
+    if (!news && !day.dose?.complete) say(day.greeting);
   } catch (err) {
     app.replaceChildren(header("Today with Joyce", err.message));
     const retry = btn("go", "retry", "Try again");
     retry.addEventListener("click", load);
     app.append(retry);
   }
+}
+
+
+// ---- Progress pop-up: a new spot lit on the mountain since the child last looked ----
+const STRAND_TRAIL = { rf: "reading", rc: "reading", wr: "writing", sl: "writing", nb: "math", op: "math", fr: "math", ms: "math", ge: "math", ln: "own" };
+const LEVEL_NAME = { PK: "Pre-K", K: "Kindergarten", 1: "1st grade", 2: "2nd grade", 3: "3rd grade", 4: "4th grade", 5: "5th grade" };
+
+async function mapApi(body) {
+  const res = await fetch("/api/map", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kid, ...body }) });
+  if (!res.ok) throw new Error("map");
+  return res.json();
+}
+
+async function mountainNews() {
+  let map;
+  try { map = await mapApi({ action: "get" }); } catch { return false; }
+  const fresh = (map.fresh || []).filter((id) => STRAND_TRAIL[id.split("-")[0]]);
+  if (!fresh.length) return false;
+  const trailId = STRAND_TRAIL[fresh[0].split("-")[0]];
+  const trail = (map.trails || []).find((t) => t.id === trailId);
+  if (!trail) return false;
+  const name = { reading: "Reading", writing: "Writing", math: "Math", own: "On my own" }[trail.id];
+  const level = LEVEL_NAME[trail.level] || trail.level;
+  const more = fresh.length > 1 ? ` You lit ${fresh.length} new spots.` : "";
+  const line = trail.free
+    ? `You reached the top of your ${name} trail!`
+    : `Your ${name} trail just climbed! ${trail.met} of ${trail.total} in ${level}.${more}`;
+
+  const veil = el("div", "news-veil");
+  const box = el("section", "news-card");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Your mountain grew");
+  box.style.setProperty("--col", trail.color || "var(--kid)");
+  const art = el("div", "news-art");
+  const mtn = el("img");
+  mtn.src = "../shared/map/mountain.jpg";
+  mtn.alt = "";
+  const fill = el("div", "news-meter");
+  const bar = el("span");
+  bar.style.width = `${Math.round((trail.met / Math.max(1, trail.total)) * 100)}%`;
+  fill.append(bar);
+  art.append(mtn, el("span", "news-trail", name), fill);
+  box.append(art, el("h2", "news-title", trail.free ? "Flag!" : "Your mountain grew!"), el("p", "news-line", line));
+  const back = btn("go news-back", "play", "Back to my cards");
+  const look = el("a", "news-look", "See my mountain");
+  look.href = `../map/?kid=${encodeURIComponent(kid)}&trail=${trail.id}`;
+  const close = () => {
+    mapApi({ action: "seen", ids: fresh }).catch(() => {});
+    veil.remove();
+  };
+  back.addEventListener("click", () => {
+    close();
+    if (!day.dose?.complete) say(day.greeting);
+  });
+  look.addEventListener("click", (event) => {
+    event.preventDefault();
+    mapApi({ action: "seen", ids: fresh }).catch(() => {}).finally(() => { location.href = look.href; });
+  });
+  box.append(back, look);
+  veil.append(box);
+  document.body.append(veil);
+  if (!calmMotion()) {
+    sparkle(box, 14);
+    chime("mission");
+  }
+  say(line);
+  return true;
 }
 
 const KIND_LABEL = { club: "Club", lesson: "Joyce teaches", check: "Show me", game: "Game", app: "App", move: "Move", celebrate: "Celebrate", write: "Write" };
@@ -341,16 +409,6 @@ function missionRow(item, tone, interactive = true) {
   return row;
 }
 
-function missionGroup(title, rows) {
-  if (!rows.length) return null;
-  const section = el("section", "mission-group");
-  section.append(el("h2", "group-title", title));
-  const board = el("div", "board");
-  for (const row of rows) board.append(row);
-  section.append(board);
-  return section;
-}
-
 function stampButton({ state, mark, label, missionId }) {
   const button = el("div", `stamp ${state}`);
   if (missionId) button.dataset.mission = missionId;
@@ -386,39 +444,6 @@ function renderPath(track) {
   return path;
 }
 
-function heroMission(item, index, total) {
-  const hero = el("section", "hero");
-  hero.append(el("p", "mission-kicker", `Mission ${index} of ${total}`));
-  const title = el("h2", "hero-title");
-  title.append(iconMark(cardIcon(item)), el("span", "", item.title));
-  hero.append(title);
-  hero.append(el("p", "hero-kind", KIND_LABEL[item.kind] || "Mission"));
-  hero.append(el("p", "tap-cue", "Tap the big play button"));
-  const start = btn("go hero-start", "play", "Start");
-  start.addEventListener("click", () => openCard(item));
-  hero.append(start);
-  return hero;
-}
-
-function heroBonus(track, index) {
-  const hero = el("section", "hero");
-  hero.append(el("p", "mission-kicker", `Mission ${index} of ${track.total}`));
-  hero.append(el("h2", "hero-title", "Pick one bonus mission"));
-  const choices = el("div", "hero-choices");
-  for (const item of track.bonus) {
-    const button = el("button", "with-icon hero-choice");
-    button.type = "button";
-    button.append(iconMark(cardIcon(item)));
-    const copy = el("span", "mission-copy");
-    copy.append(el("strong", "", item.title), el("span", "", KIND_LABEL[item.kind] || "Mission"));
-    button.append(copy);
-    button.addEventListener("click", () => openCard(item));
-    choices.append(button);
-  }
-  hero.append(choices);
-  return hero;
-}
-
 // The next card Joyce leads to. The bonus is the child's pick, so it is never chosen for them.
 function nextCard() {
   for (const part of day.dose?.parts || []) {
@@ -446,6 +471,120 @@ function missionCheer(said) {
   return next ? `Mission complete. ${next}` : "Mission complete.";
 }
 
+
+// ---- Today's cards: Joyce's assigned work, dealt as a hand ----
+const PART_TRAIL = {
+  ela: ["Reading", "#ff7a59"], write: ["Writing", "#f2a93b"], math: ["Math", "#4a9bff"],
+  ready: ["Getting ready", "#8b6cff"], learn: ["Learning", "#8b6cff"]
+};
+const KIND_FRAME = { game: "quest", lesson: "quest", club: "quest", app: "app", check: "show", write: "show", move: "show", celebrate: "bonus" };
+
+function cardArt(item) {
+  const box = el("span", "deck-art");
+  const img = el("img");
+  img.alt = "";
+  img.draggable = false;
+  const icon = () => {
+    const name = cardIcon(item);
+    img.onerror = null;
+    img.src = name.includes("/") ? name : `../shared/ui-icons/${name}.jpg`;
+    box.classList.add("icon");
+  };
+  // A game card shows the game's own tile; anything else shows its board icon.
+  const slug = /^\.\.\/([a-z0-9-]+)\//.exec(item.href || "")?.[1];
+  if (slug && item.kind !== "lesson" && item.kind !== "check") {
+    img.src = `../shared/tiles/${slug}.webp`;
+    img.onerror = icon;
+  } else icon();
+  box.append(img);
+  return box;
+}
+
+function playCard(item, { size = "side", bonus = false } = {}) {
+  const tappable = size !== "side";
+  const node = el(tappable ? "button" : "div", `deck-card ${size} frame-${bonus ? "bonus" : KIND_FRAME[item.kind] || "quest"}`);
+  if (tappable) {
+    node.type = "button";
+    node.addEventListener("click", () => openCard(item));
+  }
+  node.dataset.mission = item.id;
+  node.append(el("span", "deck-kind", bonus ? "Bonus" : KIND_LABEL[item.kind] || "Mission"));
+  node.append(cardArt(item), el("strong", "deck-title", item.title));
+  const trail = !bonus && PART_TRAIL[item.part];
+  if (trail) {
+    const tag = el("span", "deck-trail", trail[0]);
+    tag.style.setProperty("--col", trail[1]);
+    node.append(tag);
+  }
+  return node;
+}
+
+function bonusBack(track) {
+  const back = el("div", "deck-card side frame-bonus back");
+  back.append(el("span", "deck-kind", "Bonus"), iconMark("bonus"), el("strong", "deck-title", `Pick 1 of ${track.bonus.length}`));
+  return back;
+}
+
+function deckFoot(track) {
+  const foot = el("div", "deck-foot");
+  const finished = [...track.required.filter((item) => item.done), ...(track.picked ? [track.picked] : [])];
+  const pile = el("div", "done-pile");
+  pile.setAttribute("aria-label", `${finished.length} cards done`);
+  finished.slice(-4).forEach((item, i) => {
+    const mini = el("span", "pile-card");
+    mini.dataset.mission = item.id;
+    mini.style.setProperty("--i", i);
+    mini.append(iconMark("done"));
+    pile.append(mini);
+  });
+  pile.append(el("span", "pile-label", finished.length ? `${finished.length} done` : "Done pile"));
+  const pips = el("div", "pips");
+  pips.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < track.total; i += 1) pips.append(el("span", i < finished.length ? "pip on" : "pip"));
+  const mountain = el("a", "mountain-link");
+  mountain.href = `../map/?kid=${encodeURIComponent(kid)}`;
+  const art = el("img");
+  art.src = "../shared/map/mountain.jpg";
+  art.alt = "";
+  mountain.append(art, el("span", "", "My mountain"));
+  const games = el("a", "games-link", "All games");
+  games.href = `../?games=${encodeURIComponent(kid)}`;
+  const side = el("div", "foot-links");
+  side.append(mountain, games);
+  foot.append(pile, pips, side);
+  return foot;
+}
+
+function renderDeck(track, next, index) {
+  const deck = el("section", "deck");
+  if (next) {
+    deck.append(el("p", "mission-kicker deck-count", `Card ${index} of ${track.total}`));
+    const upcoming = [
+      ...track.required.filter((item) => !item.done && item.id !== next.id).map((item) => playCard(item)),
+      ...(track.bonus.length && !track.picked ? [bonusBack(track)] : [])
+    ];
+    const hand = el("div", "hand");
+    const left = el("div", "fan left");
+    const right = el("div", "fan right");
+    upcoming.slice(0, 4).forEach((node, i) => (i % 2 ? left : right).append(node));
+    const centre = el("div", "deck-centre");
+    const big = playCard(next, { size: "big" });
+    const play = btn("go deck-play", "play", "Play card");
+    play.addEventListener("click", () => openCard(next));
+    centre.append(big, play);
+    hand.append(left, centre, right);
+    deck.append(hand);
+  } else {
+    deck.append(el("p", "mission-kicker deck-count", `Card ${index} of ${track.total}`));
+    deck.append(el("h2", "deck-pick", "Pick one bonus card"));
+    const choices = el("div", "bonus-hand");
+    for (const item of track.bonus) choices.append(playCard(item, { size: "choice", bonus: true }));
+    deck.append(choices);
+  }
+  deck.append(deckFoot(track));
+  return deck;
+}
+
 function renderBoard(options = {}) {
   teachGen += 1;
   clearIdle();
@@ -469,24 +608,7 @@ function renderBoard(options = {}) {
   const currentIndex = next
     ? track.required.findIndex((item) => item.id === next.id) + 1
     : track.required.length + 1;
-  const hero = next ? heroMission(next, currentIndex, track.total) : heroBonus(track, currentIndex);
-  const doneRows = [];
-  const laterRows = [];
-  for (const item of track.required) {
-    if (item.done) doneRows.push(missionRow(item, "done", false));
-    else if (item.id !== next?.id) laterRows.push(missionRow(item, "later", false));
-  }
-  if (track.picked) doneRows.push(missionRow(track.picked, "done", false));
-  else if (next) {
-    for (const item of track.bonus) laterRows.push(missionRow(item, "later", false));
-  }
-  app.replaceChildren(
-    root,
-    renderPath(track),
-    hero,
-    ...[missionGroup("Done", doneRows), missionGroup("Later", laterRows)].filter(Boolean),
-    talkControls(day.greeting)
-  );
+  app.replaceChildren(root, renderDeck(track, next, currentIndex), talkControls(day.greeting));
   if (options.celebrateId) celebrateMission(options.celebrateId);
 }
 

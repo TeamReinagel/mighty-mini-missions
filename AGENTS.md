@@ -80,6 +80,14 @@ Dan Saffer (*Microinteractions*: trigger, rules, feedback, loops and modes; feed
 - Each event has one short everyday sound that starts with the picture, and the same event always uses that sound. A coin clinks; a miss is a softer, shorter bump. Never a buzzer, alarm, or sad sting.
 - The picture still carries the message with the sound off. No background music during a try.
 
+## Set free and the mountain
+
+- "Set free" has one definition: `SET_FREE` in `families/map/skill-map.mjs` (every grade 5 line of the reading, writing, speaking, and math strands, plus learning on your own). `netlify/lib/set-free.mjs` re-exports it. Do not define set free anywhere else.
+- The Reading Trail's cold Trail 7 page is a check that gives evidence for map lines. It does not decide set free, and it does not stop required reading.
+- A child's home is today's cards (`classroom/`). The mountain (`map/`) is one tap away, and a progress pop-up on the cards shows when a line lights up. The mountain is never the main screen.
+- Starting points live in `netlify/lib/map-starts.mjs` (confirmed by Stephanie on 2026-12-17). A start is applied once and never lowers a mark. Grown-ups change marks on `/map/grown-up/`; the placement check is `/map/placement/?kid=`.
+- Knowledge strands (science, places, art and music, home and life) are discoveries: noticed, never quizzed, and never part of set free.
+
 ## Product behavior to preserve
 
 - Joyce helps with the child's marked word or problem, gives one teaching step at a time, and waits for a response.

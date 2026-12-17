@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Starting point · Mighty Mini Missions</title>
+    <link rel="stylesheet" href="../../families/site.css" />
+  </head>
+  <body>
+    <div class="stage wrap">
+      <header class="top no-print" id="top">
+        <a class="brand" href="../../">Mighty <span>Mini</span> Missions</a>
+        <nav>
+          <a href="./" aria-current="page">Starting point</a>
+          <a id="marks-link" href="../grown-up/">Mark the map</a>
+        </nav>
+      </header>
+      <main id="app" aria-live="polite"></main>
+      <noscript><p>This page needs JavaScript to run the questions.</p></noscript>
+    </div>
+    <script>
+      const kid = new URLSearchParams(location.search).get("kid") || "";
+      document.getElementById("marks-link").href = `../grown-up/?kid=${encodeURIComponent(kid)}`;
+    </script>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
