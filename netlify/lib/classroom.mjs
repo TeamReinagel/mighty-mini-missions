@@ -228,6 +228,7 @@ const GAMES = {
   sundae: { id: "snack-count", title: "Sundae Stand", href: "../snack-count/", say: oneRound("Sundae Stand") },
   flowers: { id: "flower-beds", title: "Flower Beds", href: "../flower-beds/", say: oneRound("Flower Beds") },
   sheep: { id: "more-or-fewer", title: "Lost Sheep", href: "../more-or-fewer/", say: oneRound("Lost Sheep") },
+  kitty: { id: "kitty-party", title: "Kitty Cupcake Party", href: "../kitty-party/", say: "Play one room of Kitty Cupcake Party. Then come back and tap I'm done." },
   dino: { id: "pattern-park", title: "Dino Express", href: "../pattern-park/", say: oneRound("Dino Express") },
   tide: { id: "sound-teams", title: "Tide Pool", href: "../sound-teams/", say: oneRound("Tide Pool") },
   wordTree: { id: "word-tree", title: "Word Tree", href: "../word-tree/", say: oneRound("Word Tree") },
@@ -249,7 +250,7 @@ const BONUS_POOL = {
     { game: GAMES.sundae, after: "gabi-count-10" },
     { game: GAMES.flowers, after: "gabi-count-20" },
     { game: GAMES.dino, after: "gabi-patterns" },
-    { game: GAMES.sheep, after: "gabi-more" },
+    { game: GAMES.kitty, after: "gabi-more" },
     { game: GAMES.ghost, after: "gabi-sight-1" },
     { game: GAMES.wordTree, after: "gabi-sight-1" },
     { game: GAMES.tide, after: "gabi-sh" }
@@ -280,6 +281,7 @@ const EVIDENCE = {
   "snack-count": { game: "snack-count", need: ROUND_LENGTH["snack-count"] },
   "flower-beds": { game: "flower-beds", need: ROUND_LENGTH["flower-beds"] },
   "more-or-fewer": { game: "more-or-fewer", need: ROUND_LENGTH["more-or-fewer"] },
+  "kitty-party": { game: "kitty-party", need: ROUND_LENGTH["kitty-party"] },
   "pattern-park": { game: "pattern-park", need: ROUND_LENGTH["pattern-park"] },
   "color-tap": { game: "color-tap", need: ROUND_LENGTH["color-tap"] },
   "block-trade": { game: "block-trade", need: ROUND_LENGTH["block-trade"] },
@@ -817,7 +819,7 @@ const SKILL_GAMES = {
   digraph: ["sound-teams", "Tide Pool", "../sound-teams/", oneRound("Tide Pool")],
   count: ["snack-count", "Sundae Stand", "../snack-count/", oneRound("Sundae Stand")],
   numbers: ["snack-count", "Sundae Stand", "../snack-count/", oneRound("Sundae Stand")],
-  compare: ["more-or-fewer", "Lost Sheep", "../more-or-fewer/", oneRound("Lost Sheep")],
+  compare: ["kitty-party", "Kitty Cupcake Party", "../kitty-party/", "Play one room of Kitty Cupcake Party. Then come back and tap I'm done."],
   pattern: ["pattern-park", "Dino Express", "../pattern-park/", oneRound("Dino Express")],
   color: ["color-tap", "Dino Picnic", "../color-tap/", oneRound("Dino Picnic")],
   regroup: ["block-trade", "Moon Crates", "../block-trade/", oneRound("Moon Crates")]

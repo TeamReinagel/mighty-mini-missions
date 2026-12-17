@@ -166,9 +166,23 @@ window.MIGHTY_GAMES = [
     icon: "./more-or-fewer/assets/icon.jpg",
     tile: "./shared/tiles/more-or-fewer.webp",
     href: "./more-or-fewer/",
-    profiles: ["connor", "gabi"],
+    profiles: ["connor"],
     practices: ["counting"],
     levels: ["prek", "k"],
+    after: { connor: "count-20", gabi: "numbers" }
+  },
+  {
+    // Quest: a card game for more and fewer (nb-PK-5, nb-K-5). Role: step. Rules in kitty-party/rules.mjs.
+    id: "kitty-party",
+    title: "Kitty Cupcake Party",
+    icon: "./kitty-party/assets/icon.png",
+    tile: "./shared/tiles/kitty-party.webp",
+    href: "./kitty-party/",
+    profiles: ["gabi", "connor"],
+    practices: ["counting"],
+    levels: ["prek", "k"],
+    category: "quest",
+    role: "step",
     after: { connor: "count-20", gabi: "numbers" }
   },
   {

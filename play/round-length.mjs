@@ -8,6 +8,7 @@ export const ROUND_LENGTH = {
   "snack-count": 6,
   "flower-beds": 6,
   "more-or-fewer": 6,
+  "kitty-party": 4,
   "pattern-park": 6,
   "color-tap": 5,
   "block-trade": 5,

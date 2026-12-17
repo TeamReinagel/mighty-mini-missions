@@ -109,6 +109,7 @@ export const GAME_NAMES = {
   "dump-truck": "Dump Truck",
   "flower-beds": "Flower Beds",
   "more-or-fewer": "Lost Sheep",
+  "kitty-party": "Kitty Cupcake Party",
   "pattern-park": "Dino Express",
   "block-trade": "Moon Crates",
   "sound-bugs": "Jungle Jump",
