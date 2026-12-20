@@ -1,5 +1,7 @@
 const STORAGE_KEY = "mighty-mini-missions:v1";
 const PROFILES_STORAGE_KEY = "mighty-mini-missions:profiles";
+// Settings → Today's cards. "learning" keeps the morning board up after 3pm on this device.
+const BOARD_HOUR_KEY = "mightyMini.boardHour";
 // missions-data.js (70 KB) is only fetched when missions.json can't be (ex: file://).
 let fallbackData = window.MAX_MISSIONS_FALLBACK_DATA;
 
@@ -1270,6 +1272,19 @@ async function main() {
     state.audioOn = audioToggle.checked;
     persist();
     updateStatus();
+  });
+
+  // Grown-up switch for this device: today's cards stay on the morning board all day, the same as
+  // opening the board with ?hour=learning. Read by classroom/classroom.js.
+  const morningBoardToggle = $("morningBoardToggle");
+  try {
+    morningBoardToggle.checked = localStorage.getItem(BOARD_HOUR_KEY) === "learning";
+  } catch (_) { /* storage blocked */ }
+  morningBoardToggle.addEventListener("change", () => {
+    try {
+      if (morningBoardToggle.checked) localStorage.setItem(BOARD_HOUR_KEY, "learning");
+      else localStorage.removeItem(BOARD_HOUR_KEY);
+    } catch (_) { /* storage blocked */ }
   });
 
   // Main actions.

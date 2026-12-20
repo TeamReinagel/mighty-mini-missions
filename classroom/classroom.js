@@ -8,7 +8,16 @@ const KIDS = [
 const app = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
 // ?hour=clubs opens Club Hour before 3pm; ?hour=learning keeps the morning board after 3pm.
-const HOUR = ["clubs", "learning"].includes(params.get("hour")) ? params.get("hour") : "";
+// Without either, the home screen's Settings → Today's cards switch can keep the morning board
+// up all day on this device (an installed web app has no address bar to edit).
+function storedHour() {
+  try {
+    return localStorage.getItem("mightyMini.boardHour") === "learning" ? "learning" : "";
+  } catch {
+    return "";
+  }
+}
+const HOUR = ["clubs", "learning"].includes(params.get("hour")) ? params.get("hour") : storedHour();
 let kid = params.get("kid") || storedKid();
 let day = null;
 const warmedStories = new Set();
