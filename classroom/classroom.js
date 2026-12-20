@@ -18,6 +18,21 @@ function storedHour() {
   }
 }
 const HOUR = ["clubs", "learning"].includes(params.get("hour")) ? params.get("hour") : storedHour();
+// Settings → Demo: the next school day's board in a sandbox (netlify/lib/demo.mjs). No mountain
+// pop-ups, since those would mark the real mountain as seen.
+const DEMO = (() => {
+  try {
+    return localStorage.getItem("mightyMini.demo") || "";
+  } catch {
+    return "";
+  }
+})();
+if (DEMO) {
+  const tag = document.createElement("div");
+  tag.className = "demo-tag";
+  tag.textContent = "Demo: next school day. Nothing here is saved.";
+  document.body.append(tag);
+}
 let kid = params.get("kid") || storedKid();
 let day = null;
 const warmedStories = new Set();
@@ -93,7 +108,7 @@ async function api(action, extra = {}) {
   const res = await fetch("/api/classroom", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, kid, ...(HOUR ? { hour: HOUR } : {}), ...extra })
+    body: JSON.stringify({ action, kid, ...(HOUR ? { hour: HOUR } : {}), ...(DEMO ? { demo: DEMO } : {}), ...extra })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Joyce couldn't do that.");
@@ -269,6 +284,7 @@ async function mapApi(body) {
 }
 
 async function mountainNews() {
+  if (DEMO) return false;
   let map;
   try { map = await mapApi({ action: "get" }); } catch { return false; }
   const fresh = (map.fresh || []).filter((id) => STRAND_TRAIL[id.split("-")[0]]);

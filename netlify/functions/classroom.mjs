@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { handleClassroom } from "../lib/classroom.mjs";
+import { demoContext } from "../lib/demo.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -19,7 +20,11 @@ export default async (req) => {
   }
   const store = getStore({ name: "progress", consistency: "strong" });
   try {
-    const result = await handleClassroom({ store, env: process.env, fetchImpl: fetch, body });
+    // Settings → Demo: the next school day's board, with every write kept apart (see demo.mjs).
+    const demo = demoContext({ store, env: process.env, body });
+    const result = demo
+      ? await handleClassroom({ store: demo.store, env: demo.env, fetchImpl: fetch, body, now: demo.now })
+      : await handleClassroom({ store, env: process.env, fetchImpl: fetch, body });
     return Response.json(result.body, { status: result.status });
   } catch (err) {
     console.error(err);

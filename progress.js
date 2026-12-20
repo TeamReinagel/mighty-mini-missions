@@ -120,8 +120,14 @@
    * @param {string} [e.player] player name when the game has its own picker
    * @param {object} [e.extra]  small extra details (rating, note, level)
    */
+  // Settings → Demo on the home screen: games played during a demo don't go into real progress.
+  function inDemo() {
+    try { return Boolean(localStorage.getItem("mightyMini.demo")); } catch (_) { return false; }
+  }
+
   function log(e) {
     if (!e || !e.game || !e.skill) return false;
+    if (inDemo()) return false;
     const kid = e.kid
       ? { id: String(e.kid).toLowerCase(), name: e.player ? String(e.player) : String(e.kid) }
       : resolveKid(e.player);

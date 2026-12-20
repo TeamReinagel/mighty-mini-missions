@@ -2,6 +2,8 @@ const STORAGE_KEY = "mighty-mini-missions:v1";
 const PROFILES_STORAGE_KEY = "mighty-mini-missions:profiles";
 // Settings → Today's cards. "learning" keeps the morning board up after 3pm on this device.
 const BOARD_HOUR_KEY = "mightyMini.boardHour";
+// Settings → Demo. Holds a demo id; the board then shows the next school day, sandboxed (netlify/lib/demo.mjs).
+const DEMO_KEY = "mightyMini.demo";
 // missions-data.js (70 KB) is only fetched when missions.json can't be (ex: file://).
 let fallbackData = window.MAX_MISSIONS_FALLBACK_DATA;
 
@@ -1284,6 +1286,21 @@ async function main() {
     try {
       if (morningBoardToggle.checked) localStorage.setItem(BOARD_HOUR_KEY, "learning");
       else localStorage.removeItem(BOARD_HOUR_KEY);
+    } catch (_) { /* storage blocked */ }
+  });
+
+  const demoToggle = $("demoToggle");
+  try {
+    demoToggle.checked = Boolean(localStorage.getItem(DEMO_KEY));
+  } catch (_) { /* storage blocked */ }
+  demoToggle.addEventListener("change", () => {
+    try {
+      if (demoToggle.checked) {
+        const id = window.crypto?.randomUUID ? crypto.randomUUID() : `demo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(DEMO_KEY, id.toLowerCase());
+      } else {
+        localStorage.removeItem(DEMO_KEY);
+      }
     } catch (_) { /* storage blocked */ }
   });
 

@@ -72,12 +72,16 @@ function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } ca
 // A Today with Joyce card opens this game with her step (?step=gabi-cvc-a). Each word's first try
 // goes to Joyce too, and she credits it to that word's own vowel step, so play moves the path.
 const JOYCE_STEP = new URLSearchParams(location.search).get('step') || '';
+// Settings → Demo on the home screen: this try goes to the demo sandbox, not real progress.
+function demoId() {
+  try { return localStorage.getItem('mightyMini.demo') || ''; } catch { return ''; }
+}
 function reportToJoyce(word, correct) {
   if (!JOYCE_STEP || !kid.id || kid.id === 'unknown') return;
   fetch('/api/classroom', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'practice', kid: kid.id, step: JOYCE_STEP, item: word, correct })
+    body: JSON.stringify({ action: 'practice', kid: kid.id, step: JOYCE_STEP, item: word, correct, ...(demoId() ? { demo: demoId() } : {}) })
   }).catch(() => { /* offline: Joyce misses this try; the progress log still syncs later */ });
 }
 const rec = (w) => state.words[w] || (state.words[w] = { t: 0, r: 0, s: 0, n: 0, star: false });

@@ -349,6 +349,15 @@ export function log(entry) {
   window.MightyProgress?.log(entry);
 }
 
+// Settings → Demo on the home screen: practice goes to the demo sandbox (netlify/lib/demo.mjs).
+function demoId() {
+  try {
+    return localStorage.getItem("mightyMini.demo") || "";
+  } catch {
+    return "";
+  }
+}
+
 export function practice({ game, skill, step, item, correct }) {
   log({ game, skill, item, correct });
   const who = kid().id;
@@ -356,7 +365,7 @@ export function practice({ game, skill, step, item, correct }) {
   fetch("/api/classroom", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "practice", kid: who, step, item, correct })
+    body: JSON.stringify({ action: "practice", kid: who, step, item, correct, ...(demoId() ? { demo: demoId() } : {}) })
   }).catch(() => {});
 }
 

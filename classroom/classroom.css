@@ -869,3 +869,18 @@ button.deck-card:active { transform: translateY(3px); box-shadow: 0 5px 0 color-
 @keyframes news-pop { from { transform: scale(.85); opacity: 0; } }
 @keyframes news-fill { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .news-veil, .news-card, .news-meter span { animation: none; } }
+
+/* Settings → Demo on the home screen: a quiet reminder that this board is a sandbox. */
+.demo-tag {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 24, 40, 0.82);
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+}

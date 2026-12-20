@@ -1016,3 +1016,4 @@ test("Choose clubs is a mission for Max, Gabi, and Connor on club-picking day on
 
 // Club Hour tests run with this file, so the test:joyce list in package.json stays as it is.
 import "./club-hour.test.mjs";
+import "./demo.test.mjs";
