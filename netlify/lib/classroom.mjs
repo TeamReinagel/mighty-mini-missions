@@ -224,6 +224,7 @@ const GAMES = {
   monsters: { id: "monster-hunt", title: "Monster Hunt", href: "../word-monsters/", say: oneRound("Monster Hunt") },
   helpers: { id: "lost-helpers", title: "The Lost Helpers", href: "../lost-helpers/", say: oneRound("The Lost Helpers") },
   train: { id: "train-set", title: "Train Set", href: "../train-set/", say: "Play with the trains, then come back and tap I played." },
+  numberTrain: { id: "number-train", title: "Number Train", href: "../number-train/", say: "Fill one number train. Then come back and tap I'm done." },
   ghost: { id: "ghost-word-run", title: "Christmas Word Run", href: "../ghost-word-run/", say: "Play Christmas Word Run, then come back and tap I played." },
   sundae: { id: "snack-count", title: "Sundae Stand", href: "../snack-count/", say: oneRound("Sundae Stand") },
   flowers: { id: "flower-beds", title: "Flower Beds", href: "../flower-beds/", say: oneRound("Flower Beds") },
@@ -289,6 +290,7 @@ const EVIDENCE = {
   "monster-hunt": { game: "word-monsters", need: ROUND_LENGTH["monster-hunt"] },
   "lost-helpers": { game: "lost-helpers", need: ROUND_LENGTH["lost-helpers"] },
   "train-set": { game: "train-set", need: ROUND_LENGTH["train-set"] },
+  "number-train": { game: "number-train", need: ROUND_LENGTH["number-train"] },
   "ghost-word-run": { game: "ghost-word-run", need: ROUND_LENGTH["ghost-word-run"] },
   // The Club Catalogue logs one event per club kept: music, art, and one more.
   clubs: { game: "clubs", need: 3 },
@@ -318,7 +320,7 @@ const FREE = {
   max: [GAMES.coins, GAMES.ghost],
   gabi: [GAMES.otter, GAMES.helpers],
   connor: [GAMES.helpers, GAMES.hatch],
-  ethan: [GAMES.train]
+  ethan: [GAMES.train, GAMES.numberTrain]
 };
 
 const PART_OF_CHAIN = { reading: "ela", letters: "ela", math: "math", counting: "math", regroup: "math", "g1-math": "math", words: "ela", ready: "ready", chalk: "ready", play: "learn" };

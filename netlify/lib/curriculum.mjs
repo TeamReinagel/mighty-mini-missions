@@ -102,6 +102,7 @@ export const GAME_NAMES = {
   "coin-record-run": "Coin Record Run",
   "monster-maker": "Monster Maker",
   "train-set": "Train Set",
+  "number-train": "Number Train",
   "hatch-match": "Hatch Match",
   "otter-slide": "Otter Slide",
   "color-tap": "Dino Picnic",

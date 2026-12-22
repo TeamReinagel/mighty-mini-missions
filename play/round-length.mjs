@@ -16,6 +16,8 @@ export const ROUND_LENGTH = {
   "monster-hunt": 6,
   "lost-helpers": 4,
   "train-set": 3,
+  // The shortest line that counts fills a train of 4 cars.
+  "number-train": 4,
   "ghost-word-run": 10,
   "nest-numbers": 4,
   "big-little": 4,

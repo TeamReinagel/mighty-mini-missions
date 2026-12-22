@@ -111,6 +111,21 @@ window.MIGHTY_GAMES = [
     levels: ["toddler", "prek"]
   },
   {
+    // Quest: knowing numerals by sight (nb-PK-6, then KR-Math-1). Role: step. Rules in number-train/rules.mjs.
+    id: "number-train",
+    title: "Number Train",
+    icon: "./number-train/assets/icon.png",
+    tile: "./shared/tiles/number-train.webp",
+    href: "./number-train/",
+    profiles: ["ethan", "connor", "gabi"],
+    practices: ["counting"],
+    homeFor: ["ethan"],
+    levels: ["toddler", "prek", "k"],
+    category: "quest",
+    role: "step",
+    milestones: ["nb-PK-6", "KR-Math-1"]
+  },
+  {
     id: "hatch-match",
     title: "Hatch Match",
     icon: "./hatch-match/icons/icon-192.png",
