@@ -3,14 +3,19 @@
 // and every /api/classroom call from that device carries it as `demo`.
 //
 // In a demo:
-//   - The day is the next school day after today (Saturday → Monday), at mid-morning, so the
-//     morning board shows rather than Club Hour.
+//   - The day is the next school day after today (Saturday → Monday). The demo clock is the real
+//     clock moved forward to that day, so time still passes normally (Joyce's "too fast" guard and
+//     "did they play it since opening the card?" both work). The morning board always shows, even
+//     after 3pm, unless the link asks for ?hour=clubs.
 //   - Reads fall through to the real store, so the board is the one Joyce has planned for that day.
 //   - Every write goes under demo/<id>/ instead: mastery, the day's pinned board, done cards,
 //     progress events, and cached audio. Friday's report and the real board never see them.
 //     Turning Demo on again makes a new id, which starts a fresh demo.
 //   - School breaks are hidden, so a planned day off still shows real cards.
 //   - Slack cheers are off.
+//   - Games opened from the cards report their answers with the demo id too (progress.js), and
+//     /api/progress saves them in the same sandbox, on the same demo clock, so a game card's
+//     "I'm done" check sees them.
 
 import { localDate, weekdayIndex } from "./classroom.mjs";
 
@@ -32,6 +37,13 @@ export function nextSchoolDay(env = {}, now = new Date()) {
     if (weekday >= 1 && weekday <= 5) return date;
   }
   return localDate(env, now);
+}
+
+/** The real clock moved forward whole days to the demo day, so time-of-day and elapsed time stay real. */
+export function demoNow(env = {}, now = new Date()) {
+  const date = nextSchoolDay(env, now);
+  const ahead = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${localDate(env, now)}T00:00:00Z`)) / 864e5);
+  return new Date(now.getTime() + ahead * 864e5);
 }
 
 /** A copy-on-write view of a Blobs store: reads see demo writes first, then the real store. */
@@ -66,6 +78,6 @@ export function demoContext({ store, env = {}, body = {}, now = new Date() }) {
   const quiet = { ...env };
   for (const key of SLACK_KEYS) delete quiet[key];
   const date = nextSchoolDay(env, now);
-  // 16:00 UTC is mid-morning in U.S. time zones: after midnight, well before Club Hour.
-  return { id, date, store: demoStore(store, id), env: quiet, now: new Date(`${date}T16:00:00Z`) };
+  const hour = body.hour === "clubs" ? "clubs" : "learning";
+  return { id, date, store: demoStore(store, id), env: quiet, now: demoNow(env, now), body: { ...body, hour } };
 }

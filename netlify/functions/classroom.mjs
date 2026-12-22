@@ -23,7 +23,7 @@ export default async (req) => {
     // Settings → Demo: the next school day's board, with every write kept apart (see demo.mjs).
     const demo = demoContext({ store, env: process.env, body });
     const result = demo
-      ? await handleClassroom({ store: demo.store, env: demo.env, fetchImpl: fetch, body, now: demo.now })
+      ? await handleClassroom({ store: demo.store, env: demo.env, fetchImpl: fetch, body: demo.body, now: demo.now })
       : await handleClassroom({ store, env: process.env, fetchImpl: fetch, body });
     return Response.json(result.body, { status: result.status });
   } catch (err) {

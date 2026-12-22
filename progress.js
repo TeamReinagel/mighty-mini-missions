@@ -81,13 +81,16 @@
     clearTimeout(timer);
     timer = null;
     if (!canSync || !navigator.onLine) return;
-    const batch = readQueue().slice(0, BATCH);
-    if (!batch.length) return;
+    // Answers logged during a demo carry its id and are sent apart from real ones (see log()).
+    const queue = readQueue();
+    if (!queue.length) return;
+    const demo = queue[0].demo || "";
+    const batch = queue.filter((e) => (e.demo || "") === demo).slice(0, BATCH);
     try {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ events: batch }),
+        body: JSON.stringify({ events: batch.map(({ demo: _, ...e }) => e), ...(demo ? { demo } : {}) }),
         keepalive
       });
       if (!res.ok) {
@@ -120,14 +123,16 @@
    * @param {string} [e.player] player name when the game has its own picker
    * @param {object} [e.extra]  small extra details (rating, note, level)
    */
-  // Settings → Demo on the home screen: games played during a demo don't go into real progress.
-  function inDemo() {
-    try { return Boolean(localStorage.getItem("mightyMini.demo")); } catch (_) { return false; }
+  // Settings → Demo on the home screen: answers played during a demo are tagged with the demo id,
+  // and /api/progress saves them in the demo's sandbox (netlify/lib/demo.mjs), never real progress.
+  // Joyce's "I'm done" check on a demo game card reads them there.
+  function demoId() {
+    try { return localStorage.getItem("mightyMini.demo") || ""; } catch (_) { return ""; }
   }
 
   function log(e) {
     if (!e || !e.game || !e.skill) return false;
-    if (inDemo()) return false;
+    const demo = demoId();
     const kid = e.kid
       ? { id: String(e.kid).toLowerCase(), name: e.player ? String(e.player) : String(e.kid) }
       : resolveKid(e.player);
@@ -141,7 +146,8 @@
       skill: String(e.skill),
       item: e.item == null ? "" : String(e.item),
       correct: typeof e.correct === "boolean" ? e.correct : null,
-      extra: e.extra && typeof e.extra === "object" ? e.extra : undefined
+      extra: e.extra && typeof e.extra === "object" ? e.extra : undefined,
+      ...(demo ? { demo } : {})
     });
     writeQueue(q);
     schedule();

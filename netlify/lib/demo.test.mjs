@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleClassroom, memoryStore } from "./classroom.mjs";
-import { demoContext, demoId, demoStore, nextSchoolDay } from "./demo.mjs";
+import { evidenceFor, handleClassroom, memoryStore } from "./classroom.mjs";
+import { demoContext, demoId, demoNow, demoStore, nextSchoolDay } from "./demo.mjs";
+import { saveEvents } from "./progress-events.mjs";
 
 const SAT_EVENING = new Date("2026-12-19T18:40:00-07:00"); // Saturday, 7:40pm Central
 const ID = "3f2a9c1e-demo-test";
@@ -49,7 +50,7 @@ test("a demo board is Monday's planned board and leaves the real store alone", a
   const body = { action: "today", kid: "max", demo: ID };
   const demo = demoContext({ store: real, env, body, now: SAT_EVENING });
   assert.equal(demo.env.JOYCE_CHEER_CHANNEL, undefined);
-  const result = await handleClassroom({ store: demo.store, env: demo.env, fetchImpl, body, now: demo.now });
+  const result = await handleClassroom({ store: demo.store, env: demo.env, fetchImpl, body: demo.body, now: demo.now });
   assert.equal(result.status, 200);
   assert.equal(result.body.date, "2026-12-21");
   assert.equal(result.body.weekday, "Monday");
@@ -66,7 +67,7 @@ test("answering and finishing cards in a demo changes only the demo", async () =
   const real = memoryStore();
   const run = async (body) => {
     const demo = demoContext({ store: real, env: {}, body: { ...body, demo: ID }, now: SAT_EVENING });
-    return handleClassroom({ store: demo.store, env: demo.env, fetchImpl: async () => new Response("{}"), body: { ...body, demo: ID }, now: new Date(demo.now.getTime() + 60_000 * (run.n = (run.n || 0) + 1)) });
+    return handleClassroom({ store: demo.store, env: demo.env, fetchImpl: async () => new Response("{}"), body: demo.body, now: new Date(demo.now.getTime() + 60_000 * (run.n = (run.n || 0) + 1)) });
   };
   for (const kid of ["max", "gabi", "connor", "ethan"]) {
     const day = (await run({ action: "today", kid })).body;
@@ -90,4 +91,62 @@ test("answering and finishing cards in a demo changes only the demo", async () =
     }
   }
   assert.deepEqual((await keys(real)).filter((key) => !key.startsWith("demo/")), []);
+});
+
+test("the demo clock is the real clock moved to the demo day", () => {
+  const monday7pm = new Date("2026-12-21T19:08:00-06:00");
+  const demo = demoNow({}, monday7pm);
+  assert.equal(demo.toISOString(), "2026-12-23T01:08:00.000Z"); // Tuesday 7:08pm Central
+  const later = demoNow({}, new Date(monday7pm.getTime() + 90_000));
+  assert.equal(later - demo, 90_000);
+});
+
+test("a demo after 3pm still shows the morning board", async () => {
+  const real = memoryStore();
+  const body = { action: "today", kid: "max", demo: ID };
+  const demo = demoContext({ store: real, env: {}, body, now: new Date("2026-12-21T19:08:00-06:00") });
+  assert.equal(demo.body.hour, "learning");
+  const result = await handleClassroom({ store: demo.store, env: demo.env, body: demo.body, now: demo.now });
+  assert.equal(result.body.date, "2026-12-22");
+  assert.notEqual(result.body.session, "clubs");
+  assert.ok(result.body.cards.length > 0);
+});
+
+test("a demo game card counts the game's demo answers, and only those", async () => {
+  const real = memoryStore();
+  let clock = new Date("2026-12-21T19:08:00-06:00").getTime();
+  const call = async (body) => {
+    clock += 30_000;
+    const demo = demoContext({ store: real, env: {}, body: { ...body, demo: ID }, now: new Date(clock) });
+    return handleClassroom({ store: demo.store, env: demo.env, body: demo.body, now: demo.now });
+  };
+  let checked = 0;
+  for (const kid of ["max", "gabi", "connor", "ethan"]) {
+    const day = (await call({ action: "today", kid })).body;
+    const card = day.cards.find((c) => c.kind === "game" && evidenceFor(kid, c.gameId) && !evidenceFor(kid, c.gameId).item);
+    if (!card) continue;
+    const rule = evidenceFor(kid, card.gameId);
+    assert.equal((await call({ action: "open", kid, cardId: card.id })).status, 200);
+    const early = await call({ action: "card", kid, cardId: card.id, status: "done" });
+    assert.equal(early.body.notYet, true, `${kid}: nothing played yet`);
+    clock += 60_000;
+    const events = Array.from({ length: rule.need }, (_, i) => ({ id: `e${kid}${i}`, t: new Date(clock).toISOString(), kid, game: rule.game, skill: "demo", item: String(i), correct: true }));
+    const saved = await saveEvents({ store: real, body: { events, demo: ID }, now: clock });
+    assert.equal(saved.demo, true);
+    const done = await call({ action: "card", kid, cardId: card.id, status: "done" });
+    assert.equal(done.status, 200);
+    assert.notEqual(done.body.notYet, true, `${kid}: ${JSON.stringify(done.body)}`);
+    checked += 1;
+  }
+  assert.ok(checked > 0, "at least one board had a game card to check");
+  assert.deepEqual((await keys(real)).filter((key) => !key.startsWith("demo/")), []);
+});
+
+test("answers without a demo id still save to real progress", async () => {
+  const real = memoryStore();
+  const now = Date.parse("2026-12-21T15:00:00Z");
+  const saved = await saveEvents({ store: real, body: { events: [{ id: "a", t: new Date(now).toISOString(), kid: "max", game: "penguin-pond", skill: "x", item: "1", correct: true }] }, now });
+  assert.equal(saved.demo, false);
+  assert.match(saved.key, /^events\/2026-12-21\/\d+-/);
+  assert.equal((await keys(real)).length, 1);
 });
