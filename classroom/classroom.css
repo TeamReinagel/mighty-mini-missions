@@ -442,6 +442,18 @@ a.card {
   letter-spacing: 0.06em;
 }
 
+/* Joyce's letter beside the child's paper; on a narrow screen, above it. */
+.write-work { display: grid; gap: 14px; }
+.write-work .write-box { width: min(190px, 44vw); }
+.write-space { display: grid; gap: 12px; margin: 0 0 18px; min-width: 0; }
+.write-host { min-width: 0; }
+.write-mine { display: grid; gap: 14px; margin: 0 0 16px; }
+.writing-link img { background: #97cde8; }
+@media (min-width: 760px) {
+  .write-work { grid-template-columns: 170px minmax(0, 1fr); align-items: start; }
+  .write-work .write-box { width: 170px; }
+}
+
 .paper-link {
   display: inline-block;
   margin-top: 6px;
@@ -849,7 +861,9 @@ button.deck-card:active { transform: translateY(3px); box-shadow: 0 5px 0 color-
   .fan.right .deck-card:nth-child(2), .fan.left .deck-card:nth-child(2) { top: 100px; }
   .deck-card.big .deck-art { aspect-ratio: 1; }
 }
-.foot-links { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.foot-links { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.foot-links .games-link { flex-basis: 100%; text-align: right; }
+@media (max-width: 900px) { .foot-links .mountain-link { padding: 4px; } .foot-links .mountain-link span { font-size: .85rem; padding-right: 8px; } .foot-links .mountain-link img { width: 44px; height: 44px; } }
 .games-link { font-weight: 800; color: var(--muted); font-size: .95rem; }
 
 /* ---- Progress pop-up ---- */

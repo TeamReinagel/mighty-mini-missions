@@ -18,6 +18,7 @@ Use the same picture for the same action in every game. Keep the written label b
 - `retry` — try again or not yet
 - `watch` — watch again
 - `write` — write
+- `erase` — eraser
 - `fit` — writing fits
 - `open` — open another app
 - `tell` — tell someone

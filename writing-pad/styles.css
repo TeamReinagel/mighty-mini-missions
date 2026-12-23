@@ -1,0 +1,50 @@
+:root {
+  --ink: #241c33; --muted: #65597a; --paper: #fff8ef; --line: #eadfce; --kid: #7c6cf0;
+  font-family: Andika, "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; color: var(--ink); background: var(--paper); }
+button, a { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.desk { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.group { display: flex; gap: 8px; }
+.sheet-space { min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden; padding-bottom: 6px; }
+
+.pill { min-height: 56px; display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border: 0; border-radius: 18px; background: white; font-weight: 800; font-size: 1.05rem; text-decoration: none; cursor: pointer; box-shadow: 0 4px 0 var(--line); touch-action: manipulation; }
+.pill img { width: 44px; height: 44px; border-radius: 12px; }
+.paper-pick { width: 72px; height: 56px; padding: 5px; border: 4px solid transparent; border-radius: 18px; background: white; cursor: pointer; touch-action: manipulation; }
+.paper-pick.on { border-color: var(--kid); background: #f0edff; }
+.paper-pick canvas { display: block; width: 100%; height: 100%; border-radius: 7px; }
+
+/* A tablet on its side: pencils go down the edge, so the paper keeps its height. */
+@media (orientation: landscape) {
+  .desk { grid-template: "bar bar" auto "sheet tools" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .bar { grid-area: bar; }
+  .sheet-space { grid-area: sheet; }
+  .desk > .pad-tools { grid-area: tools; flex-direction: column; flex-wrap: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .desk > .pad-tools { display: grid; grid-template-columns: auto auto; align-content: center; }
+  .desk > .pad-tools .pad-tool { width: 48px; height: 48px; }
+}
+@media (max-width: 560px) {
+  .pill .word { display: none; }
+  .pill { padding: 4px 6px; }
+  .paper-pick { width: 58px; }
+  .bar, .group { gap: 5px; }
+}
+
+.pages { max-width: 1000px; margin: 0 auto; padding: 16px 16px 40px; user-select: none; -webkit-user-select: none; }
+.pages h1 { margin: 18px 0; font-size: clamp(1.7rem, 5vw, 2.4rem); }
+.page-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; align-items: start; }
+.page-card { display: grid; gap: 6px; }
+.page-open { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.page-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; }
+.page-when { font-weight: 800; }
+.toss { min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-weight: 700; cursor: pointer; }
+.toss.sure { background: #d6423b; color: white; }
+.note { color: var(--muted); font-size: 1.1rem; }

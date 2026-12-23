@@ -1,0 +1,15 @@
+/* The paper and its pencil row, shared by My Writing and Joyce's writing card. */
+.pad-sheet { margin: 0 auto; border-radius: 14px; overflow: hidden; background: #fffefb; box-shadow: 0 6px 0 #eadfce, 0 0 0 2px #eadfce; }
+.pad-picture { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 2px #eadfce; }
+.pad-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.pad-tool { width: 56px; height: 56px; padding: 0; display: grid; place-items: center; border: 4px solid transparent; border-radius: 18px; background: white; cursor: pointer; touch-action: manipulation; }
+.pad-tool.on { border-color: #7c6cf0; background: #f0edff; }
+.pad-tool:focus-visible { outline: 3px solid #241c33; outline-offset: 2px; }
+.pad-color::before { content: ""; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); transition: transform .15s ease-out; }
+.pad-color.on::before { transform: scale(1.2); }
+@media (max-width: 560px) {
+  .pad-tools { gap: 4px; }
+  .pad-tool { width: 44px; height: 44px; border-width: 3px; border-radius: 14px; }
+  .pad-color::before { width: 26px; height: 26px; }
+}
+.pad-pic img { width: 86%; height: 86%; border-radius: 12px; }

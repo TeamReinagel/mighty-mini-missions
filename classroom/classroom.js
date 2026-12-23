@@ -550,6 +550,8 @@ function bonusBack(track) {
   return back;
 }
 
+const writingHref = () => `../writing-pad/?kid=${encodeURIComponent(kid)}&from=joyce`;
+
 function deckFoot(track) {
   const foot = el("div", "deck-foot");
   const finished = [...track.required.filter((item) => item.done), ...(track.picked ? [track.picked] : [])];
@@ -572,10 +574,16 @@ function deckFoot(track) {
   art.src = "../shared/map/mountain.jpg";
   art.alt = "";
   mountain.append(art, el("span", "", "My mountain"));
+  const writing = el("a", "mountain-link writing-link");
+  writing.href = writingHref();
+  const paper = el("img");
+  paper.src = "../shared/tiles/writing-pad.webp";
+  paper.alt = "";
+  writing.append(paper, el("span", "", "My writing"));
   const games = el("a", "games-link", "All games");
   games.href = `../?games=${encodeURIComponent(kid)}`;
   const side = el("div", "foot-links");
-  side.append(mountain, games);
+  side.append(mountain, writing, games);
   foot.append(pile, pips, side);
   return foot;
 }
@@ -657,6 +665,9 @@ function renderDone(options = {}) {
     link.append(iconMark("game"), el("span", "btn-label", game.title));
     games.append(link);
   }
+  const writing = labeledLink("card", "write", "My writing");
+  writing.href = writingHref();
+  games.append(writing);
   const room = el("div", "room");
   room.id = "room";
   const pieces = [root];
@@ -721,6 +732,7 @@ function openCard(next) {
   built = [];
   helps = 0;
   idleNudged = false;
+  written = [];
   if (card.kind === "check") renderCheckIntro();
   else if (card.kind === "lesson" && card.beats?.length) renderTeach();
   else if (card.kind === "lesson") renderItem();
@@ -756,6 +768,35 @@ function letterBox() {
   const svg = svgNode("svg", { viewBox: "0 0 100 120", class: "write-box", "aria-label": `How to write ${card.letter}` });
   for (const y of [10, 50, 90]) svg.append(svgNode("line", { x1: 4, x2: 96, y1: y, y2: y, class: y === 50 ? "guide mid" : "guide" }));
   return svg;
+}
+
+// ---- Writing on the screen: the same paper as /writing-paper/, under Joyce's letter ----
+// Paper and pencil still work: the buttons never ask for ink, and the print link stays.
+let written = []; // this card's pages, shown again when the child checks the letters
+const penAndPaper = Promise.all([import("../writing-paper/pad.mjs"), import("../writing-paper/pages.mjs")])
+  .then(([pad, pages]) => ({ ...pad, ...pages }))
+  .catch((err) => { console.error("The writing paper didn't load:", err); return null; });
+
+function writingSpace({ title, paper = card.paper, boxes = 0, rows = 2 }) {
+  const space = el("div", "write-space");
+  const host = el("div", "write-host");
+  host.dataset.fit = "width";
+  space.append(host);
+  const owner = kid;
+  penAndPaper.then((kit) => {
+    if (!kit || !host.isConnected) return;
+    const pad = kit.createPad(host, {
+      onChange: (page) => {
+        const job = kit.hasInk(page) ? kit.savePage(owner, page) : kit.removePage(page.id);
+        job.catch((err) => console.error("Saving the page failed:", err));
+      }
+    });
+    const page = kit.newPage({ paper, w: host.clientWidth, boxes, rows, title });
+    pad.load(page);
+    written.push(page);
+    space.append(kit.padTools(pad));
+  });
+  return space;
 }
 
 // Draws each stroke while Joyce says it, with a green dot where the pencil starts.
@@ -807,7 +848,9 @@ function renderWrite() {
   paper.href = card.paperHref;
   paper.target = "_blank";
   paper.rel = "noopener";
-  panel.append(line, svg, row, paper);
+  const work = el("div", "write-work");
+  work.append(svg, writingSpace({ title: /^[a-z]$/.test(card.letter) ? `Letter ${card.letter}` : card.letter }));
+  panel.append(line, work, row, paper);
   const demo = async () => {
     teachGen += 1;
     hush();
@@ -838,7 +881,7 @@ function renderWriteWord() {
   teachGen += 1;
   hush();
   const panel = shell(card.title);
-  panel.append(el("p", "prompt", card.wordSay), el("div", "write-word", card.word));
+  panel.append(el("p", "prompt", card.wordSay), el("div", "write-word", card.word), writingSpace({ title: card.word, boxes: card.word.length }));
   const wrote = btn("go", "write", "I wrote it");
   wrote.disabled = true;
   wrote.addEventListener("click", () => (card.sentenceSay ? renderWriteSentence() : renderWriteCheck()));
@@ -855,7 +898,8 @@ function renderWriteSentence() {
   teachGen += 1;
   hush();
   const panel = shell(card.title);
-  panel.append(el("p", "prompt", card.sentenceSay));
+  // A sentence needs room, so it always goes on lines.
+  panel.append(el("p", "prompt", card.sentenceSay), writingSpace({ title: "My sentence", paper: "lines", rows: 4 }));
   const wrote = btn("go", "write", "I wrote my sentence");
   wrote.disabled = true;
   wrote.addEventListener("click", renderWriteCheck);
@@ -872,6 +916,11 @@ function renderWriteCheck() {
   hush();
   const panel = shell(card.title);
   panel.append(el("p", "prompt", card.check));
+  const mine = el("div", "write-mine");
+  panel.append(mine);
+  penAndPaper.then((kit) => {
+    for (const page of written) if (kit?.hasInk(page)) mine.append(kit.pageImage(page, Math.min(1400, page.w * 1.5)));
+  });
   const answer = async (fits) => {
     if (busy) return;
     busy = true;

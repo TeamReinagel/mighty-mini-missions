@@ -46,6 +46,17 @@ window.MIGHTY_GAMES = [
     alwaysHome: true
   },
   {
+    // Lined paper on the screen, for writing anything. Not a game: nothing is checked or scored.
+    id: "writing-pad",
+    title: "My Writing",
+    icon: "./writing-pad/assets/icon.png",
+    tile: "./shared/tiles/writing-pad.webp",
+    href: "./writing-pad/",
+    practices: ["writing"],
+    homeFor: ["max", "gabi", "connor", "ethan"],
+    levels: ["toddler", "prek", "k", "1st", "2nd"]
+  },
+  {
     id: "missions",
     title: "Missions",
     kind: "missions",
